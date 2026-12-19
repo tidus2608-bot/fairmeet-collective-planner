@@ -1,3 +1,4 @@
+import { venuePhotoUrl } from '@/lib/venue';
 import { useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import { MapPin, Star, ExternalLink, MessageCircle, Clock } from 'lucide-react';
@@ -54,10 +55,10 @@ export default function WinnerView({ meetup, onOpenChat }: Props) {
       <Card className="border-surface-container soft-glow overflow-hidden">
         <CardContent className="p-0">
           {/* Venue image placeholder */}
-          {finalVenueData?.photo_reference ? (
+          {finalVenueData?.photo_reference && venuePhotoUrl(finalVenueData.photo_reference, 800) ? (
             <div className="relative h-48 w-full">
               <img
-                src={`https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${finalVenueData.photo_reference}&key=${import.meta.env.VITE_GOOGLE_MAPS_API_KEY}`}
+                src={venuePhotoUrl(finalVenueData.photo_reference, 800) ?? undefined}
                 alt={venue.name}
                 className="w-full h-full object-cover"
               />

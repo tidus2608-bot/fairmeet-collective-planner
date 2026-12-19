@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 
 interface PlacesAutocompleteProps {
@@ -7,40 +7,116 @@ interface PlacesAutocompleteProps {
   defaultValue?: string;
 }
 
+interface Suggestion {
+  lat: number;
+  lng: number;
+  label: string;
+}
+
+interface PhotonFeature {
+  geometry: { coordinates: [number, number] };
+  properties: Record<string, string | undefined>;
+}
+
+// Address search with Photon, komoot's free geocoder for OpenStreetMap data.
+// Searches start after 3 characters and a short pause, to keep requests few.
+const PHOTON_URL = 'https://photon.komoot.io/api/';
+
+function labelOf(p: Record<string, string | undefined>): string {
+  const street = [p.housenumber, p.street].filter(Boolean).join(' ');
+  const parts = [p.name, street, p.district || p.locality, p.city, p.country];
+  return [...new Set(parts.filter(Boolean))].join(', ');
+}
+
 export default function PlacesAutocomplete({ onSelect, placeholder = 'Search for a location...', defaultValue = '' }: PlacesAutocompleteProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(defaultValue);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [open, setOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const skipNext = useRef(false);
+  const lastQuery = useRef('');
 
   useEffect(() => {
-    if (!window.google?.maps?.places || !inputRef.current) return;
-
-    const autocomplete = new window.google.maps.places.Autocomplete(inputRef.current, {
-      types: ['geocode', 'establishment'],
-    });
-
-    autocomplete.addListener('place_changed', () => {
-      const place = autocomplete.getPlace();
-      if (place.geometry?.location) {
-        const lat = place.geometry.location.lat();
-        const lng = place.geometry.location.lng();
-        const address = place.formatted_address || place.name || '';
-        setValue(address);
-        onSelect({ lat, lng, address });
+    if (skipNext.current) {
+      skipNext.current = false;
+      return;
+    }
+    const q = value.trim();
+    if (q.length < 3 || q === lastQuery.current) {
+      if (q.length < 3) setSuggestions([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      lastQuery.current = q;
+      setSearching(true);
+      try {
+        const lang = navigator.language?.slice(0, 2);
+        const params = new URLSearchParams({ q, limit: '6' });
+        if (lang && ['en', 'de', 'fr', 'it'].includes(lang)) params.set('lang', lang);
+        const res = await fetch(`${PHOTON_URL}?${params}`, { signal: controller.signal });
+        if (!res.ok) throw new Error(String(res.status));
+        const data = (await res.json()) as { features?: PhotonFeature[] };
+        setSuggestions(
+          (data.features ?? []).map((f) => ({
+            lng: f.geometry.coordinates[0],
+            lat: f.geometry.coordinates[1],
+            label: labelOf(f.properties),
+          })),
+        );
+        setOpen(true);
+      } catch {
+        if (!controller.signal.aborted) setSuggestions([]);
+      } finally {
+        if (!controller.signal.aborted) setSearching(false);
       }
-    });
-
+    }, 450);
     return () => {
-      window.google.maps.event.clearInstanceListeners(autocomplete);
+      clearTimeout(timer);
+      controller.abort();
     };
-  }, [onSelect]);
+  }, [value]);
+
+  const choose = (s: Suggestion) => {
+    skipNext.current = true;
+    setValue(s.label);
+    setOpen(false);
+    setSuggestions([]);
+    onSelect({ lat: s.lat, lng: s.lng, address: s.label });
+  };
 
   return (
-    <Input
-      ref={inputRef}
-      value={value}
-      onChange={(e) => setValue(e.target.value)}
-      placeholder={placeholder}
-      className="w-full"
-    />
+    <div className="relative w-full">
+      <Input
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onFocus={() => suggestions.length && setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        placeholder={placeholder}
+        className="w-full"
+        autoComplete="off"
+        role="combobox"
+        aria-expanded={open}
+        aria-autocomplete="list"
+      />
+      {open && (suggestions.length > 0 || searching) && (
+        <ul role="listbox" className="absolute z-50 mt-1 w-full max-h-64 overflow-auto rounded-md border bg-popover text-popover-foreground shadow-md">
+          {searching && suggestions.length === 0 && <li className="px-3 py-2 text-sm text-muted-foreground">Searching…</li>}
+          {suggestions.map((s, i) => (
+            <li key={`${s.lat},${s.lng},${i}`} role="option" aria-selected={false}>
+              <button
+                type="button"
+                className="w-full text-left px-3 py-2 text-sm hover:bg-accent focus:bg-accent focus:outline-none"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => choose(s)}
+              >
+                {s.label}
+              </button>
+            </li>
+          ))}
+          <li className="px-3 py-1 text-[10px] text-muted-foreground border-t">Search by Photon · © OpenStreetMap contributors</li>
+        </ul>
+      )}
+    </div>
   );
 }

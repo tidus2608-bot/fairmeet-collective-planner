@@ -27,7 +27,7 @@ export default defineConfig(() => ({
       output: {
         manualChunks: {
           "react-vendor": ["react", "react-dom", "react-router-dom"],
-          "google-maps": ["@react-google-maps/api"],
+          "map-vendor": ["leaflet", "react-leaflet"],
           "query-vendor": ["@tanstack/react-query"],
         },
       },

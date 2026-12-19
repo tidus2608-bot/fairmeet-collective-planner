@@ -1,0 +1,157 @@
+// Free venue search with OpenStreetMap data, used when no Google key is set.
+// Venues come from the Overpass API instance run by Private.coffee, whose
+// policy allows use in any project. OSM has no travel-time service here, so
+// travel times are estimates from straight-line distance and typical speeds.
+import { DEFAULT_PREFS, type Participant, type Prefs } from './venues';
+
+const OVERPASS_URL = 'https://overpass.private.coffee/api/interpreter';
+
+// Category -> OSM amenity values.
+const CATEGORY_AMENITIES: Record<string, string[]> = {
+  Food: ['restaurant', 'fast_food', 'food_court'],
+  Coffee: ['cafe'],
+  Drinks: ['bar', 'pub', 'biergarten'],
+};
+
+// Cuisine labels used by the app -> OSM cuisine tag values.
+const CUISINE_TAG: Record<string, string> = {
+  Italian: 'italian', Japanese: 'japanese', Korean: 'korean', Chinese: 'chinese', Thai: 'thai',
+  Indian: 'indian', Mexican: 'mexican', Vietnamese: 'vietnamese', American: 'american',
+  Mediterranean: 'mediterranean', French: 'french',
+};
+
+// Typical door-to-door speeds in km/h and a detour factor for street networks.
+const SPEED_KMH: Record<string, number> = { walking: 4.5, cycling: 14, driving: 22, transit: 16 };
+const DETOUR = 1.35;
+const FIXED_MINUTES: Record<string, number> = { walking: 0, cycling: 2, driving: 5, transit: 8 };
+
+function haversine(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const R = 6371000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+function estimateMinutes(mode: string | undefined, metres: number): number {
+  const m = mode && SPEED_KMH[mode] ? mode : 'driving';
+  return Math.round(FIXED_MINUTES[m] + ((metres * DETOUR) / 1000 / SPEED_KMH[m]) * 60);
+}
+
+// Overpass QL string literals: escape backslashes and quotes, keep it short.
+const qlEscape = (s: string) => s.replace(/[\\"]/g, '').slice(0, 40);
+
+interface OsmElement {
+  type: string;
+  id: number;
+  lat?: number;
+  lon?: number;
+  center?: { lat: number; lon: number };
+  tags?: Record<string, string>;
+}
+
+function addressOf(tags: Record<string, string>): string {
+  const street = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ');
+  return [street, tags['addr:suburb'] || tags['addr:district'], tags['addr:city']].filter(Boolean).join(', ');
+}
+
+export async function searchVenuesOsm(located: Participant[], prefsFor: (userId: string) => Prefs) {
+  const allPrefs = located.map((p) => prefsFor(p.user_id));
+  const maxTravelMin = Math.min(...allPrefs.map((pr) => pr.max_travel_minutes));
+  const categories = [...new Set(allPrefs.flatMap((pr) => (pr.categories.length ? pr.categories : DEFAULT_PREFS.categories)))]
+    .filter((c) => CATEGORY_AMENITIES[c]);
+  const cuisines = [...new Set(allPrefs.map((pr) => CUISINE_TAG[pr.cuisine]).filter(Boolean))];
+  const keywords = [...new Set(allPrefs.map((pr) => pr.keyword.trim().toLowerCase()).filter(Boolean))];
+
+  const center = {
+    lat: located.reduce((s, p) => s + p.location.lat, 0) / located.length,
+    lng: located.reduce((s, p) => s + p.location.lng, 0) / located.length,
+  };
+  const spreadRadius = located.reduce((m, p) => Math.max(m, haversine(center, p.location)), 0);
+  const searchRadius = Math.round(clamp(spreadRadius + 2000, 3000, 12000));
+
+  const around = `(around:${searchRadius},${center.lat.toFixed(6)},${center.lng.toFixed(6)})`;
+  const lines: string[] = [];
+  for (const cat of categories) {
+    for (const amenity of CATEGORY_AMENITIES[cat]) {
+      // A cuisine preference narrows food places only.
+      if (cat === 'Food' && cuisines.length) {
+        for (const c of cuisines) lines.push(`nwr["amenity"="${amenity}"]["name"]["cuisine"~"${qlEscape(c)}",i]${around};`);
+      } else {
+        lines.push(`nwr["amenity"="${amenity}"]["name"]${around};`);
+      }
+    }
+  }
+  if (!lines.length) return { midpoint: center, radius: searchRadius, venues: [], source: 'openstreetmap' };
+  const query = `[out:json][timeout:25];(${lines.join('')});out center tags 400;`;
+
+  const res = await fetch(OVERPASS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'FairMeet/1.0 (meetup planner)' },
+    body: `data=${encodeURIComponent(query)}`,
+  });
+  if (!res.ok) throw new Error(`OpenStreetMap venue search failed (${res.status}). Please try again in a minute.`);
+  const data = (await res.json()) as { elements?: OsmElement[] };
+
+  const candidates = (data.elements ?? [])
+    .map((el) => {
+      const tags = el.tags ?? {};
+      const lat = el.lat ?? el.center?.lat;
+      const lng = el.lon ?? el.center?.lon;
+      if (lat == null || lng == null || !tags.name) return null;
+      const amenity = tags.amenity;
+      const category = Object.entries(CATEGORY_AMENITIES).find(([, list]) => list.includes(amenity))?.[0] ?? 'Food';
+      const haystack = `${tags.name} ${tags.cuisine ?? ''} ${Object.keys(tags).filter((k) => k.startsWith('diet:') && tags[k] !== 'no').join(' ')}`.toLowerCase();
+      if (keywords.length && !keywords.every((k) => haystack.includes(k))) return null;
+      const location = { lat, lng };
+      if (haversine(center, location) > searchRadius) return null;
+      return { id: `osm:${el.type}/${el.id}`, tags, category, location };
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null);
+
+  const scored = candidates
+    .map((c) => {
+      const travel_times: Record<string, number> = {};
+      const times = located.map((p) => {
+        const t = estimateMinutes(p.transport_mode, haversine(p.location, c.location));
+        travel_times[p.user_id] = t;
+        return t;
+      });
+      const maxT = Math.max(...times);
+      const minT = Math.min(...times);
+      const meanT = times.reduce((s, v) => s + v, 0) / times.length;
+      // Same priorities as the Google path: equal travel time first, then
+      // average and worst-case time.
+      return { c, travel_times, maxT, score: 0.7 * (maxT - minT) + 0.2 * meanT + 0.1 * maxT };
+    })
+    .filter((x) => x.maxT <= maxTravelMin)
+    .sort((a, b) => a.score - b.score);
+
+  const PER_CATEGORY = 5;
+  const byCategory: Record<string, typeof scored> = {};
+  for (const item of scored) (byCategory[item.c.category] ||= []).push(item);
+  const top = Object.values(byCategory).flatMap((arr) => arr.slice(0, PER_CATEGORY));
+
+  const venues = top.map(({ c, travel_times, maxT }) => ({
+    name: c.tags.name,
+    category: c.category,
+    rating: 0,
+    address: addressOf(c.tags),
+    location: c.location,
+    travel_times,
+    ai_theme: null,
+    in_poll: false,
+    worst_minutes: maxT,
+    photo_reference: null,
+    price_level: null,
+    google_place_id: c.id,
+    website: c.tags.website || c.tags['contact:website'] || null,
+    phone: c.tags.phone || c.tags['contact:phone'] || null,
+    opening_hours: c.tags.opening_hours ? { weekday_text: [c.tags.opening_hours] } : null,
+  }));
+
+  return { midpoint: center, radius: searchRadius, venues, source: 'openstreetmap' };
+}

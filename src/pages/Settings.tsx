@@ -198,7 +198,7 @@ export default function Settings() {
               onChange={(e) => setPrefs((p) => ({ ...p, keyword: e.target.value }))}
             />
             <p className="text-xs text-muted-foreground">
-              Sent to Google Places to bias the search.
+              Used to narrow the venue search.
             </p>
           </CardContent>
         </Card>

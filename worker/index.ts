@@ -2,6 +2,7 @@
 // from the assets binding; everything under /api/ is handled here.
 import { currentUser, endSession, hashPassword, startSession, toPublicUser, verifyPassword, type UserRow } from './auth';
 import { DEFAULT_PREFS, searchVenues, type Participant, type Prefs } from './venues';
+import { searchVenuesOsm } from './osm';
 
 export { MeetupRoom } from './room';
 
@@ -282,7 +283,7 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
 
   const user = await currentUser(request, env);
   if (path.startsWith('/api/auth/')) return handleAuth(request, env, path, user);
-  if (path === '/api/health') return json({ ok: true, venueSearch: !!env.GOOGLE_MAPS_API_KEY });
+  if (path === '/api/health') return json({ ok: true, venueSearch: env.GOOGLE_MAPS_API_KEY ? 'google' : 'openstreetmap' });
 
   // Public preview for the join page: only the meetup's name, the organizer's
   // display name and how many people are in it.
@@ -505,9 +506,6 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
   if (m && method === 'POST') {
     const id = m[1];
     await requireParticipant(env, id, user.id);
-    if (!env.GOOGLE_MAPS_API_KEY) {
-      throw new HttpError(503, 'Venue search is not set up yet: the GOOGLE_MAPS_API_KEY secret is missing on the Worker.');
-    }
     const b = await body<{ departureTime?: string }>(request);
     const parts = await env.DB.prepare('SELECT user_id, location, transport_mode, venue_prefs FROM participants WHERE meetup_id = ?')
       .bind(id)
@@ -530,7 +528,14 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
       for (const r of rows.results) prefsByUser.set(r.user_id as string, prefsOut(r));
     }
     for (const p of located) if (p.venue_prefs) prefsByUser.set(p.user_id, p.venue_prefs);
-    const result = await searchVenues(env.GOOGLE_MAPS_API_KEY, located, (u) => prefsByUser.get(u) ?? DEFAULT_PREFS, b.departureTime);
+    const prefsFor = (u: string) => prefsByUser.get(u) ?? DEFAULT_PREFS;
+    // Google when a server key is set; otherwise free OpenStreetMap data.
+    const result = env.GOOGLE_MAPS_API_KEY
+      ? await searchVenues(env.GOOGLE_MAPS_API_KEY, located, prefsFor, b.departureTime)
+      : await searchVenuesOsm(located, prefsFor).catch((e: unknown) => {
+          console.error('OSM venue search failed', e);
+          throw new HttpError(502, 'Venue search is unavailable right now. Please try again in a minute.');
+        });
     return json(result);
   }
 
