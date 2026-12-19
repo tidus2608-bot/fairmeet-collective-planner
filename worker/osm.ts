@@ -176,7 +176,9 @@ export async function searchVenuesOsm(
       const lng = el.lon ?? el.center?.lon;
       if (lat == null || lng == null || !tags.name) return null;
       const amenity = tags.amenity;
-      const category = Object.entries(CATEGORY_AMENITIES).find(([, list]) => list.includes(amenity))?.[0] ?? 'Food';
+      const category = Object.entries(CATEGORY_AMENITIES).find(([, list]) => list.includes(amenity))?.[0];
+      // Keep only the kinds of place that were asked for.
+      if (!category || !categories.includes(category)) return null;
       const haystack = `${tags.name} ${tags.cuisine ?? ''} ${Object.keys(tags).filter((k) => k.startsWith('diet:') && tags[k] !== 'no').join(' ')}`.toLowerCase();
       if (keywords.length && !keywords.every((k) => haystack.includes(k))) return null;
       // A cuisine preference applies to food places only.
