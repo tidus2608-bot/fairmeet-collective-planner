@@ -4,7 +4,7 @@ import { Loader2, MapPin, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useJoinMeetup } from '@/hooks/useMeetups';
-import { supabase } from '@/integrations/supabase/client';
+import { api } from '@/lib/api';
 
 export const PENDING_JOIN_KEY = 'fairmeet-pending-join';
 
@@ -25,23 +25,12 @@ export default function JoinMeetup() {
   const [preview, setPreview] = useState<MeetupPreview | null>(null);
   const attempted = useRef(false);
 
-  // Try to fetch meetup preview by invite code (best-effort; may be blocked by RLS).
+  // Fetch a small public preview (name, organizer, head count) for the invite code.
   useEffect(() => {
     if (!code) return;
-    supabase
-      .from('meetups')
-      .select('name, participants(user_name)')
-      .eq('invite_code', code)
-      .single()
-      .then(({ data }) => {
-        if (!data) return;
-        const participants = (data.participants as { user_name: string }[]) || [];
-        setPreview({
-          name: data.name,
-          organizer_name: participants[0]?.user_name || 'Someone',
-          participant_count: participants.length,
-        });
-      });
+    api<MeetupPreview>(`/invite/${encodeURIComponent(code)}`)
+      .then(setPreview)
+      .catch(() => undefined);
   }, [code]);
 
   const runJoin = (guestName?: string) => {

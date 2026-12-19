@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MeetupRow, useSendChatMessage } from '@/hooks/useMeetups';
 import MessageReactions from '@/components/meetup/MessageReactions';
-import { supabase } from '@/integrations/supabase/client';
+import { subscribeMeetup, sendTyping } from '@/lib/realtime';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
@@ -55,7 +55,6 @@ export default function ChatTab({ meetup, userId }: Props) {
   const { user } = useAuth();
   const bottomRef = useRef<HTMLDivElement>(null);
   const qc = useQueryClient();
-  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const typingTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const lastTypingSent = useRef(0);
 
@@ -85,62 +84,36 @@ export default function ChatTab({ meetup, userId }: Props) {
 
   useEffect(() => {
     const timers = typingTimers.current;
-    const channel = supabase.channel(`chat-${meetup.id}`, {
-      config: { broadcast: { self: false } },
+    const unsubscribe = subscribeMeetup(meetup.id, (event) => {
+      if (event.type === 'changed' && event.scope === 'chat') {
+        qc.invalidateQueries({ queryKey: ['meetup', meetup.id] });
+        return;
+      }
+      if (event.type !== 'typing') return;
+      const uid = event.userId;
+      const name = event.name;
+      if (!uid || uid === userId) return;
+      setTypingUsers((prev) => ({ ...prev, [uid]: name }));
+      clearTimeout(timers[uid]);
+      timers[uid] = setTimeout(() => {
+        setTypingUsers((prev) => {
+          const next = { ...prev };
+          delete next[uid];
+          return next;
+        });
+      }, 3000);
     });
-    channel
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'chat_messages',
-          filter: `meetup_id=eq.${meetup.id}`,
-        },
-        () => qc.invalidateQueries({ queryKey: ['meetup', meetup.id] }),
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'message_reactions',
-          filter: `meetup_id=eq.${meetup.id}`,
-        },
-        () => qc.invalidateQueries({ queryKey: ['meetup', meetup.id] }),
-      )
-      .on('broadcast', { event: 'typing' }, ({ payload }) => {
-        const uid = payload?.userId as string;
-        const name = payload?.name as string;
-        if (!uid || uid === userId) return;
-        setTypingUsers((prev) => ({ ...prev, [uid]: name }));
-        clearTimeout(timers[uid]);
-        timers[uid] = setTimeout(() => {
-          setTypingUsers((prev) => {
-            const next = { ...prev };
-            delete next[uid];
-            return next;
-          });
-        }, 3000);
-      })
-      .subscribe();
-    channelRef.current = channel;
     return () => {
       Object.values(timers).forEach(clearTimeout);
-      supabase.removeChannel(channel);
-      channelRef.current = null;
+      unsubscribe();
     };
   }, [meetup.id, qc, userId]);
 
   const broadcastTyping = () => {
     const now = Date.now();
-    if (now - lastTypingSent.current < 1500 || !channelRef.current) return;
+    if (now - lastTypingSent.current < 1500) return;
     lastTypingSent.current = now;
-    channelRef.current.send({
-      type: 'broadcast',
-      event: 'typing',
-      payload: { userId, name: displayName },
-    });
+    sendTyping(meetup.id);
   };
 
   const doSend = (content: string, tempId: string) => {

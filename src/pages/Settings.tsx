@@ -8,7 +8,6 @@ import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import {
   DEFAULT_PREFS,
@@ -22,7 +21,7 @@ const PRICE_LABELS: Record<number, string> = { 1: '$', 2: '$$', 3: '$$$', 4: '$$
 
 export default function Settings() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, updateDisplayName } = useAuth();
   const { data, isLoading } = useUserPreferences();
   const save = useSaveUserPreferences();
   const [prefs, setPrefs] = useState<UserPreferences>(DEFAULT_PREFS);
@@ -67,7 +66,7 @@ export default function Settings() {
   const handleSaveProfile = async () => {
     if (!displayName.trim()) { toast.error('Display name cannot be empty'); return; }
     setSavingProfile(true);
-    const { error } = await supabase.auth.updateUser({ data: { display_name: displayName.trim() } });
+    const { error } = await updateDisplayName(displayName.trim());
     setSavingProfile(false);
     if (error) toast.error(error.message);
     else toast.success('Profile updated');
@@ -104,6 +103,11 @@ export default function Settings() {
               {savingProfile ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               Save profile
             </Button>
+            {user && !user.is_anonymous && (
+              <Button size="sm" variant="outline" className="ml-2" onClick={() => navigate('/change-password')}>
+                Change password
+              </Button>
+            )}
           </CardContent>
         </Card>
 

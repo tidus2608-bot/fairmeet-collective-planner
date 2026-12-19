@@ -1,87 +1,82 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import type { User, Session } from '@supabase/supabase-js';
+import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+
+export interface User {
+  id: string;
+  email: string | null;
+  is_anonymous: boolean;
+  user_metadata: { display_name: string };
+}
 
 interface AuthContext {
   user: User | null;
-  session: Session | null;
   loading: boolean;
   signUp: (email: string, password: string, name: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signInWithGoogle: () => Promise<{ error: Error | null }>;
   signInAsGuest: (name: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
-  resetPassword: (email: string) => Promise<{ error: Error | null }>;
+  updateDisplayName: (name: string) => Promise<{ error: Error | null }>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<{ error: Error | null }>;
 }
 
 const AuthCtx = createContext<AuthContext | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const qc = useQueryClient();
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
-
-    return () => subscription.unsubscribe();
+    api<{ user: User | null }>('/auth/me')
+      .then((r) => setUser(r.user))
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false));
   }, []);
 
-  const signUp = async (email: string, password: string, name: string) => {
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { display_name: name } },
-    });
-    return { error: error as Error | null };
-  };
+  const run = useCallback(async (fn: () => Promise<{ user: User | null }>) => {
+    try {
+      const r = await fn();
+      setUser(r.user);
+      return { error: null };
+    } catch (e) {
+      return { error: e as Error };
+    }
+  }, []);
 
-  const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error: error as Error | null };
-  };
+  const signUp = (email: string, password: string, name: string) =>
+    run(() => api('/auth/signup', { body: { email, password, name } }));
 
-  const signInWithGoogle = async () => {
-    const redirectTo = import.meta.env.VITE_SITE_URL ?? window.location.origin;
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo },
-    });
-    return { error: error as Error | null };
-  };
+  const signIn = (email: string, password: string) =>
+    run(() => api('/auth/login', { body: { email, password } }));
 
-  // Guests join without an account: an anonymous session gives them a real
-  // auth.uid() so every existing RLS policy keeps working unchanged.
-  const signInAsGuest = async (name: string) => {
-    const { error } = await supabase.auth.signInAnonymously({
-      options: { data: { display_name: name } },
-    });
-    return { error: error as Error | null };
-  };
+  // Guests join without an account: the server creates a lightweight user with
+  // just a display name and gives it a session cookie.
+  const signInAsGuest = (name: string) => run(() => api('/auth/guest', { body: { name } }));
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    try {
+      await api('/auth/logout', { body: {} });
+    } finally {
+      setUser(null);
+      qc.clear();
+    }
   };
 
-  const resetPassword = async (email: string) => {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
-    return { error: error as Error | null };
+  const updateDisplayName = (name: string) =>
+    run(() => api('/auth/me', { method: 'PATCH', body: { display_name: name } }));
+
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    try {
+      await api('/auth/password', { body: { current_password: currentPassword, new_password: newPassword } });
+      return { error: null };
+    } catch (e) {
+      return { error: e as Error };
+    }
   };
 
   return (
-    <AuthCtx.Provider value={{ user, session, loading, signUp, signIn, signInWithGoogle, signInAsGuest, signOut, resetPassword }}>
+    <AuthCtx.Provider value={{ user, loading, signUp, signIn, signInAsGuest, signOut, updateDisplayName, changePassword }}>
       {children}
     </AuthCtx.Provider>
   );

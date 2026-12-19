@@ -11,7 +11,7 @@ import {
 import { MeetupRow, VenueRow, useAddVenues, useToggleVenuePoll, useDeleteVenue } from '@/hooks/useMeetups';
 import MeetupMap from '@/components/MeetupMap';
 import AddVenueDialog from '@/components/meetup/AddVenueDialog';
-import { supabase } from '@/integrations/supabase/client';
+import { api } from '@/lib/api';
 import { venuePhotoUrl, priceLevelLabel, venueWorstMinutes, venueTravelSpread, sortByFairness, fairZoneRadius } from '@/lib/venue';
 import type { Participant, TransportMode, VenueCategory } from '@/types/meetup';
 import { toast } from 'sonner';
@@ -82,14 +82,10 @@ export default function VenuesTab({ meetup, userId }: Props) {
         meetup.scheduled_at && new Date(meetup.scheduled_at).getTime() > Date.now()
           ? meetup.scheduled_at
           : undefined;
-      const { data, error } = await supabase.functions.invoke('calculate-midpoint', {
-        body: {
-          participants: locatedParticipants,
-          departureTime,
-        },
+      // The server reads everyone's saved locations and preferences itself.
+      const data = await api<{ venues?: VenueRow[] }>(`/meetups/${meetup.id}/search-venues`, {
+        body: { departureTime },
       });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
       const found: VenueRow[] = data?.venues ?? [];
       if (!found.length) {
         toast.warning('No venues matched — try widening your preferences in Settings.');
