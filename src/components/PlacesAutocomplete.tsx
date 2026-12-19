@@ -33,6 +33,7 @@ export default function PlacesAutocomplete({ onSelect, placeholder = 'Search for
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [failed, setFailed] = useState(false);
   const skipNext = useRef(false);
   const lastQuery = useRef('');
 
@@ -50,6 +51,7 @@ export default function PlacesAutocomplete({ onSelect, placeholder = 'Search for
     const timer = setTimeout(async () => {
       lastQuery.current = q;
       setSearching(true);
+      setFailed(false);
       try {
         const lang = navigator.language?.slice(0, 2);
         const params = new URLSearchParams({ q, limit: '6' });
@@ -66,7 +68,13 @@ export default function PlacesAutocomplete({ onSelect, placeholder = 'Search for
         );
         setOpen(true);
       } catch {
-        if (!controller.signal.aborted) setSuggestions([]);
+        if (!controller.signal.aborted) {
+          setSuggestions([]);
+          // Show the problem, and let the same text be searched again.
+          setFailed(true);
+          setOpen(true);
+          lastQuery.current = '';
+        }
       } finally {
         if (!controller.signal.aborted) setSearching(false);
       }
@@ -99,9 +107,14 @@ export default function PlacesAutocomplete({ onSelect, placeholder = 'Search for
         aria-expanded={open}
         aria-autocomplete="list"
       />
-      {open && (suggestions.length > 0 || searching) && (
+      {open && (suggestions.length > 0 || searching || failed) && (
         <ul role="listbox" className="absolute z-50 mt-1 w-full max-h-64 overflow-auto rounded-md border bg-popover text-popover-foreground shadow-md">
           {searching && suggestions.length === 0 && <li className="px-3 py-2 text-sm text-muted-foreground">Searching…</li>}
+          {failed && !searching && (
+            <li className="px-3 py-2 text-sm text-destructive" role="alert">
+              Address search isn't responding. Type another letter or try again in a moment.
+            </li>
+          )}
           {suggestions.map((s, i) => (
             <li key={`${s.lat},${s.lng},${i}`} role="option" aria-selected={false}>
               <button
