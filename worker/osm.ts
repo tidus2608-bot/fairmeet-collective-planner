@@ -12,8 +12,13 @@ const OVERPASS_URLS = [
 ];
 
 // Tries each instance in turn; a non-JSON reply (an error page) counts as a failure.
+// An empty answer also moves on to the next instance, because a server with
+// missing or stale data can return nothing for a busy area; the empty answer is
+// returned only if every instance answered and none had places.
 async function overpass(query: string): Promise<{ elements?: OsmElement[] }> {
   const problems: string[] = [];
+  let empty: { elements?: OsmElement[] } | null = null;
+  let failures = 0;
   for (const url of OVERPASS_URLS) {
     try {
       // GET keeps the query if the server redirects (a redirected POST loses its body).
@@ -37,10 +42,14 @@ async function overpass(query: string): Promise<{ elements?: OsmElement[] }> {
           // A timeout or memory error comes back as JSON with a remark and no data.
           if (data.remark && /error/i.test(data.remark) && !data.elements?.length) {
             problems.push(`${new URL(url).host} remark: ${data.remark.slice(0, 200)}`);
+            failures += 1;
             continue;
           }
           console.log(`Overpass ${new URL(url).host}: ${data.elements?.length ?? 0} elements${data.remark ? `, remark: ${data.remark.slice(0, 120)}` : ''}`);
-          return data;
+          if (data.elements?.length) return data;
+          empty ??= data;
+          problems.push(`${new URL(url).host} returned no elements`);
+          continue;
         } catch {
           // not JSON: fall through and record the error page
         }
@@ -49,9 +58,17 @@ async function overpass(query: string): Promise<{ elements?: OsmElement[] }> {
       const plain = text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
       const at = plain.search(/(Error|runtime|remark)/i);
       problems.push(`${new URL(url).host} ${res.status} ${plain.slice(Math.max(0, at), Math.max(0, at) + 300)}`);
+      failures += 1;
     } catch (e) {
       problems.push(`${new URL(url).host} ${(e as Error).message}`);
+      failures += 1;
     }
+  }
+  // "No places" is a real answer only if every instance agreed; if any failed,
+  // report an error so the user can try again instead of seeing an empty list.
+  if (empty && failures === 0) {
+    console.log(`Overpass: no instance had places (${problems.join(' | ')})`);
+    return empty;
   }
   throw new Error(`All Overpass instances failed: ${problems.join(' | ')}`);
 }
