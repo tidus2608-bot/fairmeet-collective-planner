@@ -47,8 +47,18 @@ interface Fetcher {
 interface ExecutionContext {
   waitUntil(promise: Promise<unknown>): void;
 }
+interface RateLimit {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+interface ScheduledController {
+  cron: string;
+  scheduledTime: number;
+}
 interface Env {
   DB: D1Database;
+  AUTH_LIMITER?: RateLimit;
+  PUBLIC_LIMITER?: RateLimit;
+  SEARCH_LIMITER?: RateLimit;
   ROOM: DurableObjectNamespace;
   ASSETS: Fetcher;
   GOOGLE_MAPS_API_KEY?: string;

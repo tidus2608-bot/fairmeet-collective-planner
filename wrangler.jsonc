@@ -24,5 +24,17 @@
     "bindings": [{ "name": "ROOM", "class_name": "MeetupRoom" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["MeetupRoom"] }],
+  // Cloudflare's built-in rate limiting (counts are per Cloudflare location
+  // and approximate). Periods can only be 10 or 60 seconds.
+  "ratelimits": [
+    // Log-in, sign-up and password change: per IP address.
+    { "name": "AUTH_LIMITER", "namespace_id": "1101", "simple": { "limit": 10, "period": 60 } },
+    // Guest accounts, invite code checks and joining: per IP address.
+    { "name": "PUBLIC_LIMITER", "namespace_id": "1102", "simple": { "limit": 30, "period": 60 } },
+    // Venue search, which calls outside map and route services: per user.
+    { "name": "SEARCH_LIMITER", "namespace_id": "1103", "simple": { "limit": 6, "period": 60 } }
+  ],
+  // Daily cleanup of expired sign-ins and unused guest accounts (03:00 in Vietnam).
+  "triggers": { "crons": ["0 20 * * *"] },
   "observability": { "enabled": true }
 }
