@@ -14,7 +14,10 @@ had been paused):
   hibernation. Sends `{type:"changed", scope}` after writes and relays
   `{type:"typing"}`.
 - `worker/osm.ts`: default venue search with OpenStreetMap data (Overpass at
-  overpass.private.coffee); travel times are distance-based estimates. Rating
+  overpass.private.coffee, with fallbacks); travel times are distance-based
+  estimates unless `ORS_API_KEY` is set, in which case `worker/routing.ts`
+  gets route times from openrouteservice's Matrix API (api.heigit.org) for
+  the top 15 candidates per category, one request per travel mode. Rating
   and price preferences have no effect here because OSM has no such data.
 - `worker/venues.ts`: Google venue search (port of the old `calculate-midpoint`
   edge function), used only if the `GOOGLE_MAPS_API_KEY` secret is set. The

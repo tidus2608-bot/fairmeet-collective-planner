@@ -283,7 +283,13 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
 
   const user = await currentUser(request, env);
   if (path.startsWith('/api/auth/')) return handleAuth(request, env, path, user);
-  if (path === '/api/health') return json({ ok: true, venueSearch: env.GOOGLE_MAPS_API_KEY ? 'google' : 'openstreetmap' });
+  if (path === '/api/health') {
+    return json({
+      ok: true,
+      venueSearch: env.GOOGLE_MAPS_API_KEY ? 'google' : 'openstreetmap',
+      travelTimes: env.GOOGLE_MAPS_API_KEY ? 'google' : env.ORS_API_KEY ? 'openrouteservice' : 'estimate',
+    });
+  }
 
   // Public preview for the join page: only the meetup's name, the organizer's
   // display name and how many people are in it.
@@ -546,6 +552,7 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
       ? await searchVenues(env.GOOGLE_MAPS_API_KEY, located, prefsFor, b.departureTime)
       : await searchVenuesOsm(located, prefsFor, {
           timeZone: (request as Request & { cf?: { timezone?: string } }).cf?.timezone,
+          orsApiKey: env.ORS_API_KEY,
         }).catch((e: unknown) => {
           console.error('OSM venue search failed:', (e as Error)?.message ?? String(e));
           throw new HttpError(502, 'Venue search is unavailable right now. Please try again in a minute.');

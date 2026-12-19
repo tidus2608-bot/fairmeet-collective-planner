@@ -18,6 +18,9 @@ coming from and how they travel; FairMeet suggests venues that minimise the tota
   Photon for address search, and the Overpass API (Private.coffee instance)
   for venue search. Travel times are estimated from distance and typical
   speeds per transport mode.
+- Optional: set an `ORS_API_KEY` Worker secret (free openrouteservice key) for
+  real route times by car, bike and on foot. Transit stays an estimate, and
+  any failed call falls back to the estimate.
 - Optional: set a `GOOGLE_MAPS_API_KEY` Worker secret to switch venue search
   back to Google Places (New) and Routes, with real travel times and ratings
 
@@ -33,7 +36,8 @@ npm run dev       # Vite on http://localhost:8080, proxies /api to the Worker
 No API keys are needed. To use Google for venue search instead, put
 `GOOGLE_MAPS_API_KEY=...` in `.dev.vars` locally, or set it as a Worker secret
 in production (`npx wrangler secret put GOOGLE_MAPS_API_KEY`). The key needs
-Places API (New) and Routes API enabled.
+Places API (New) and Routes API enabled. For openrouteservice route times, set
+`ORS_API_KEY` the same way (`npx wrangler secret put ORS_API_KEY`).
 
 ## Scripts
 

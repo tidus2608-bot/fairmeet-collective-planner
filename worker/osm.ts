@@ -4,6 +4,7 @@
 // travel times are estimates from straight-line distance and typical speeds.
 import { DEFAULT_PREFS, type Participant, type Prefs } from './venues';
 import { isOpenAt, localTime } from './openingHours';
+import { routeMinutes } from './routing';
 
 const OVERPASS_URLS = [
   'https://overpass.private.coffee/api/interpreter',
@@ -125,7 +126,7 @@ function addressOf(tags: Record<string, string>): string {
 export async function searchVenuesOsm(
   located: Participant[],
   prefsFor: (userId: string) => Prefs,
-  opts: { timeZone?: string; now?: Date } = {},
+  opts: { timeZone?: string; now?: Date; orsApiKey?: string } = {},
 ) {
   const allPrefs = located.map((p) => prefsFor(p.user_id));
   const maxTravelMin = Math.min(...allPrefs.map((pr) => pr.max_travel_minutes));
@@ -178,21 +179,55 @@ export async function searchVenuesOsm(
     })
     .filter((x): x is NonNullable<typeof x> => x !== null);
 
-  const scored = candidates
-    .map((c) => {
+  const score = (times: number[], c: (typeof candidates)[number]) => {
+    const maxT = Math.max(...times);
+    const minT = Math.min(...times);
+    const meanT = times.reduce((sum, v) => sum + v, 0) / times.length;
+    // Same priorities as the Google path: equal travel time first, then
+    // average and worst-case time.
+    const bonus = (c.cuisineMatch ? 2 : 0) + (openNow && c.open === true ? 1 : 0);
+    return { maxT, score: 0.7 * (maxT - minT) + 0.2 * meanT + 0.1 * maxT - bonus };
+  };
+
+  // First pass with straight-line estimates.
+  const estimated = candidates.map((c) => {
+    const est = located.map((p) => estimateMinutes(p.transport_mode, haversine(p.location, c.location)));
+    return { c, est, ...score(est, c) };
+  });
+
+  // With an openrouteservice key, re-check the best candidates with real
+  // routes. The estimate keeps some slack so a place isn't dropped before its
+  // real time is known, and the pool stays small to save the daily quota.
+  let pool = estimated;
+  let routed: Record<string, (number | null)[]> = {};
+  let travelTimeSource: 'openrouteservice' | 'estimate' | 'mixed' = 'estimate';
+  if (opts.orsApiKey && estimated.length) {
+    const POOL_PER_CATEGORY = 15;
+    const byCat: Record<string, typeof estimated> = {};
+    for (const e of [...estimated].filter((e) => e.maxT <= maxTravelMin * 1.5 + 5).sort((a, b) => a.score - b.score)) {
+      (byCat[e.c.category] ||= []).push(e);
+    }
+    pool = Object.values(byCat).flatMap((arr) => arr.slice(0, POOL_PER_CATEGORY));
+    if (pool.length) {
+      const r = await routeMinutes(opts.orsApiKey, located, pool.map((e) => e.c.location));
+      routed = r.minutes;
+      if (r.failed.length) console.error(`openrouteservice failed: ${r.failed.join(' | ').slice(0, 400)}`);
+      console.log(`openrouteservice: routed ${r.routed} of ${located.length} people to ${pool.length} venues`);
+      // "openrouteservice" only if every person-to-venue time is a real route.
+      const allRouted = located.every((p) => routed[p.user_id]?.length === pool.length && routed[p.user_id].every((m) => m !== null));
+      travelTimeSource = r.routed === 0 ? 'estimate' : allRouted ? 'openrouteservice' : 'mixed';
+    }
+  }
+
+  const scored = pool
+    .map((e, idx) => {
       const travel_times: Record<string, number> = {};
-      const times = located.map((p) => {
-        const t = estimateMinutes(p.transport_mode, haversine(p.location, c.location));
+      const times = located.map((p, i) => {
+        const t = routed[p.user_id]?.[idx] ?? e.est[i];
         travel_times[p.user_id] = t;
         return t;
       });
-      const maxT = Math.max(...times);
-      const minT = Math.min(...times);
-      const meanT = times.reduce((s, v) => s + v, 0) / times.length;
-      // Same priorities as the Google path: equal travel time first, then
-      // average and worst-case time.
-      const bonus = (c.cuisineMatch ? 2 : 0) + (openNow && c.open === true ? 1 : 0);
-      return { c, travel_times, maxT, score: 0.7 * (maxT - minT) + 0.2 * meanT + 0.1 * maxT - bonus };
+      return { c: e.c, travel_times, ...score(times, e.c) };
     })
     .filter((x) => x.maxT <= maxTravelMin)
     .sort((a, b) => a.score - b.score);
@@ -222,5 +257,5 @@ export async function searchVenuesOsm(
       : null,
   }));
 
-  return { midpoint: center, radius: searchRadius, venues, source: 'openstreetmap' };
+  return { midpoint: center, radius: searchRadius, venues, source: 'openstreetmap', travel_time_source: travelTimeSource };
 }
