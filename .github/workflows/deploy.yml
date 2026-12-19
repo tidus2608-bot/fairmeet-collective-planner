@@ -44,4 +44,15 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' $URL/)" = 200
           test "$(curl -s -o /dev/null -w '%{http_code}' $URL/meetup/x)" = 200
           test "$(curl -s -o /dev/null -w '%{http_code}' $URL/api/meetups)" = 401
+          # End-to-end: a guest creates a meetup in Hanoi, sets a location,
+          # runs venue search, then deletes the meetup again.
+          J='Content-Type: application/json'
+          curl -s -c /tmp/c -H "$J" -d '{"name":"Smoke test"}' $URL/api/auth/guest >/dev/null
+          ID=$(curl -s -b /tmp/c -H "$J" -d '{"name":"Smoke test"}' $URL/api/meetups | jq -r .id)
+          curl -s -b /tmp/c -X PATCH -H "$J" -d '{"location":{"lat":21.0285,"lng":105.8542},"address":"Hoan Kiem, Hanoi","transport_mode":"walking"}' $URL/api/meetups/$ID/participants/me >/dev/null
+          curl -s -b /tmp/c -H "$J" -d '{}' $URL/api/meetups/$ID/search-venues > /tmp/v.json
+          echo "venue search: $(jq -c '{source, radius, count: (.venues|length), error, sample: [.venues[:3][]|{name, category, worst_minutes}]}' /tmp/v.json)"
+          curl -s -b /tmp/c -X DELETE -H "$J" $URL/api/meetups/$ID >/dev/null
+          curl -s -b /tmp/c -X POST -H "$J" -d '{}' $URL/api/auth/logout >/dev/null
+          test "$(jq '.venues|length' /tmp/v.json)" -gt 0
           echo "Live at $URL"

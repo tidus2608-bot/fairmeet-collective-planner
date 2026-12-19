@@ -14,8 +14,12 @@ coming from and how they travel; FairMeet suggests venues that minimise the tota
   typing indicators over WebSockets
 - Accounts: email + password (PBKDF2) or guest (name only), with an HttpOnly
   session cookie
-- Google Maps JavaScript API in the browser; Google Places (New) and Routes
-  APIs on the server for venue search
+- Maps and places use free OpenStreetMap services: Leaflet with OSM tiles,
+  Photon for address search, and the Overpass API (Private.coffee instance)
+  for venue search. Travel times are estimated from distance and typical
+  speeds per transport mode.
+- Optional: set a `GOOGLE_MAPS_API_KEY` Worker secret to switch venue search
+  back to Google Places (New) and Routes, with real travel times and ratings
 
 ## Local development
 
@@ -26,11 +30,10 @@ npm run dev:api   # Worker + local D1 on http://127.0.0.1:8787
 npm run dev       # Vite on http://localhost:8080, proxies /api to the Worker
 ```
 
-`.env` holds `VITE_GOOGLE_MAPS_API_KEY` (the browser key for maps). Venue search
-needs a server key: put `GOOGLE_MAPS_API_KEY=...` in `.dev.vars` locally, and
-set it as a Worker secret in production (`npx wrangler secret put GOOGLE_MAPS_API_KEY`
-or Cloudflare dashboard → Workers → fairmeet → Settings → Variables and Secrets).
-The key needs Places API (New) and Routes API enabled.
+No API keys are needed. To use Google for venue search instead, put
+`GOOGLE_MAPS_API_KEY=...` in `.dev.vars` locally, or set it as a Worker secret
+in production (`npx wrangler secret put GOOGLE_MAPS_API_KEY`). The key needs
+Places API (New) and Routes API enabled.
 
 ## Scripts
 

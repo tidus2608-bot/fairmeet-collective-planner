@@ -5,7 +5,6 @@ import { Loader2 } from "lucide-react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import GoogleMapsProvider from "@/components/GoogleMapsProvider";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import Login from "@/pages/Login";
@@ -53,11 +52,9 @@ const App = () => (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <TooltipProvider>
-          <GoogleMapsProvider>
             <Toaster />
             <Sonner />
             <AppRoutes />
-          </GoogleMapsProvider>
         </TooltipProvider>
       </AuthProvider>
     </QueryClientProvider>

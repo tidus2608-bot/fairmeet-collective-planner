@@ -216,9 +216,11 @@ export default function VenuesTab({ meetup, userId }: Props) {
                       </div>
                       <div className="flex items-center gap-2 mt-1 flex-wrap">
                         <Badge variant="secondary" className="text-xs">{v.category}</Badge>
-                        <span className="text-xs text-muted-foreground flex items-center gap-0.5">
-                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" /> {Number(v.rating).toFixed(1)}
-                        </span>
+                        {Number(v.rating) > 0 && (
+                          <span className="text-xs text-muted-foreground flex items-center gap-0.5">
+                            <Star className="w-3 h-3 fill-amber-400 text-amber-400" /> {Number(v.rating).toFixed(1)}
+                          </span>
+                        )}
                         {price && <span className="text-xs text-muted-foreground">{price}</span>}
                         {v.opening_hours?.open_now != null && (
                           <Badge variant={v.opening_hours.open_now ? 'default' : 'outline'} className="text-[10px]">

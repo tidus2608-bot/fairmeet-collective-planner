@@ -13,8 +13,14 @@ had been paused):
 - `worker/room.ts`: `MeetupRoom` Durable Object, one per meetup, WebSocket
   hibernation. Sends `{type:"changed", scope}` after writes and relays
   `{type:"typing"}`.
-- `worker/venues.ts`: venue search (port of the old `calculate-midpoint`
-  edge function); needs the `GOOGLE_MAPS_API_KEY` Worker secret.
+- `worker/osm.ts`: default venue search with OpenStreetMap data (Overpass at
+  overpass.private.coffee); travel times are distance-based estimates. Rating
+  and price preferences have no effect here because OSM has no such data.
+- `worker/venues.ts`: Google venue search (port of the old `calculate-midpoint`
+  edge function), used only if the `GOOGLE_MAPS_API_KEY` secret is set. The
+  old browser key was rejected by Google as invalid on 2026-12-19.
+- Client map: Leaflet + OSM tiles (`src/components/MeetupMap.tsx`); address
+  search: Photon (`src/components/PlacesAutocomplete.tsx`).
 - D1 database `fairmeet-db` (id in `wrangler.jsonc`); schema `migrations/`.
 - Client: `src/lib/api.ts` (fetch wrapper), `src/lib/realtime.ts` (shared
   WebSocket per meetup), hooks in `src/hooks/`.

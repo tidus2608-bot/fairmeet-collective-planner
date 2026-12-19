@@ -1,8 +1,10 @@
-import { GOOGLE_MAPS_API_KEY } from '@/components/GoogleMapsProvider';
+// Google photos only work when a valid browser key is configured; venues from
+// OpenStreetMap have no photos.
+const GOOGLE_MAPS_API_KEY: string = import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? '';
 import type { VenueRow } from '@/hooks/useMeetups';
 
 export function venuePhotoUrl(photoReference: string | null, maxwidth = 400): string | null {
-  if (!photoReference) return null;
+  if (!photoReference || !GOOGLE_MAPS_API_KEY) return null;
   // Places API (New) returns photo resource names like "places/X/photos/Y".
   if (photoReference.startsWith('places/')) {
     return (
