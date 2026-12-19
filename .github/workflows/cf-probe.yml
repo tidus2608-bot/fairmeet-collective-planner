@@ -1,0 +1,21 @@
+name: Cloudflare token probe
+on:
+  push:
+    branches: [claude/cloudflare-probe]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check what the Cloudflare token can do
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          api() { curl -s -o /tmp/r.json -w "%{http_code}" -X "$1" -H "Authorization: Bearer $T" "${@:3}" "https://api.cloudflare.com/client/v4$2"; echo " $1 $2 -> $(jq -c '{success, errors: [.errors[]?.message]}' /tmp/r.json)"; }
+          api GET /user/tokens/verify
+          api GET /accounts/$A/pages/projects
+          api GET /accounts/$A/workers/scripts
+          api GET /accounts/$A/d1/database
+          printf 'export default { fetch() { return new Response("FairMeet is being rebuilt") } };' > /tmp/w.js
+          echo '{"main_module":"w.js","compatibility_date":"2026-12-01"}' > /tmp/m.json
+          api PUT /accounts/$A/workers/scripts/fairmeet -F "metadata=@/tmp/m.json;type=application/json" -F "w.js=@/tmp/w.js;type=application/javascript+module"
