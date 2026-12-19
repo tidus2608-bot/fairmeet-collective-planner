@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Plus, Loader2, MapPin, Star, Clock, Trash2, RefreshCw, Globe, Phone, Award, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -12,7 +12,11 @@ import { MeetupRow, VenueRow, useAddVenues, useToggleVenuePoll, useDeleteVenue }
 import MeetupMap from '@/components/MeetupMap';
 import AddVenueDialog from '@/components/meetup/AddVenueDialog';
 import { api } from '@/lib/api';
-import { venuePhotoUrl, priceLevelLabel, venueWorstMinutes, venueTravelSpread, sortByFairness, fairZoneRadius } from '@/lib/venue';
+import { venuePhotoUrl, priceLevelLabel, fairZoneRadius } from '@/lib/venue';
+import { fairMeetScore, sortScored, type SortKey } from '@/lib/score';
+import SortSelect from '@/components/SortSelect';
+import VenueScore from '@/components/VenueScore';
+import FavoriteButton from '@/components/FavoriteButton';
 import type { Participant, TransportMode, VenueCategory } from '@/types/meetup';
 import { toast } from 'sonner';
 
@@ -30,6 +34,7 @@ export default function VenuesTab({ meetup, userId }: Props) {
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
   const [loadingVenues, setLoadingVenues] = useState(false);
   const [confirmRefresh, setConfirmRefresh] = useState(false);
+  const [sortKey, setSortKey] = useState<SortKey>('score');
   const isOrganizer = meetup.organizer_id === userId;
 
   const participants = meetup.participants || [];
@@ -45,8 +50,30 @@ export default function VenuesTab({ meetup, userId }: Props) {
     };
   })();
 
-  const sortedVenues = sortByFairness(venues);
-  const fairestId = sortedVenues.find((v) => venueTravelSpread(v) != null)?.id;
+  const searchRadius = fairZoneRadius(locatedParticipants.map((p) => p.location!));
+  // FairMeet Score for every venue, from the travel times saved with it.
+  const scored = useMemo(
+    () =>
+      venues.map((v) => ({
+        venue: v,
+        name: v.name,
+        rating: Number(v.rating) || null,
+        breakdown: fairMeetScore({
+          travelTimes: v.travel_times ? Object.values(v.travel_times) : [],
+          rating: Number(v.rating),
+          location: v.location,
+          centre: midpoint,
+          radiusMetres: searchRadius,
+        }),
+      })),
+    // midpoint is rebuilt each render; its coordinates are what matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [venues, midpoint?.lat, midpoint?.lng, searchRadius],
+  );
+  const breakdownById = new Map(scored.map((s) => [s.venue.id, s.breakdown]));
+  const topId = sortScored(scored, 'score').find((s) => s.breakdown)?.venue.id;
+  const sortedVenues = sortScored(scored, sortKey).map((s) => s.venue);
+  const anyRated = scored.some((s) => s.rating);
   const filteredVenues = activeFilter ? sortedVenues.filter((v) => v.category === activeFilter) : sortedVenues;
 
   const mapParticipants = participants.map((p) => ({
@@ -133,7 +160,7 @@ export default function VenuesTab({ meetup, userId }: Props) {
         participants={mapParticipants}
         venues={mapVenues}
         midpoint={midpoint}
-        fairZoneRadius={fairZoneRadius(locatedParticipants.map((p) => p.location!))}
+        fairZoneRadius={searchRadius}
       />
 
       {locatedParticipants.length === 0 && (
@@ -169,6 +196,7 @@ export default function VenuesTab({ meetup, userId }: Props) {
             {loadingVenues ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
             Get suggestions
           </Button>
+          <SortSelect value={sortKey} onChange={setSortKey} showRating={anyRated} />
           {isOrganizer && (
             <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setConfirmRefresh(true)} disabled={loadingVenues}>
               {loadingVenues ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
@@ -196,11 +224,11 @@ export default function VenuesTab({ meetup, userId }: Props) {
         {filteredVenues.map((v) => {
           const photo = venuePhotoUrl(v.photo_reference);
           const price = priceLevelLabel(v.price_level);
-          const worst = venueWorstMinutes(v);
-          const isFairest = v.id === fairestId;
+          const breakdown = breakdownById.get(v.id) ?? null;
+          const isTop = v.id === topId;
           const canRemove = isOrganizer || v.added_by === userId;
           return (
-            <Card key={v.id} className={isFairest ? 'border-primary' : ''}>
+            <Card key={v.id} className={isTop ? 'border-primary' : ''}>
               <CardContent className="p-0">
                 {photo && (
                   <img src={photo} alt={v.name} className="w-full h-32 object-cover rounded-t-lg" loading="lazy" />
@@ -210,8 +238,8 @@ export default function VenuesTab({ meetup, userId }: Props) {
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <h4 className="font-semibold">{v.name}</h4>
-                        {isFairest && (
-                          <Badge className="text-[10px] gap-0.5"><Award className="w-3 h-3" /> Fairest pick</Badge>
+                        {isTop && (
+                          <Badge className="text-[10px] gap-0.5"><Award className="w-3 h-3" /> Top pick</Badge>
                         )}
                       </div>
                       <div className="flex items-center gap-2 mt-1 flex-wrap">
@@ -229,11 +257,22 @@ export default function VenuesTab({ meetup, userId }: Props) {
                         )}
                       </div>
                     </div>
-                    {canRemove && (
-                      <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive" onClick={() => handleDelete(v)} disabled={deleteVenue.isPending}>
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
-                    )}
+                    <div className="flex items-center">
+                      <FavoriteButton
+                        place={{
+                          place_ref: v.google_place_id || `${v.name}@${v.location.lat.toFixed(5)},${v.location.lng.toFixed(5)}`,
+                          name: v.name,
+                          category: v.category,
+                          address: v.address,
+                          location: v.location,
+                        }}
+                      />
+                      {canRemove && (
+                        <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive" onClick={() => handleDelete(v)} disabled={deleteVenue.isPending} aria-label={`Remove ${v.name}`}>
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                      )}
+                    </div>
                   </div>
 
                   <p className="text-sm text-muted-foreground">{v.address}</p>
@@ -253,11 +292,7 @@ export default function VenuesTab({ meetup, userId }: Props) {
                     </div>
                   )}
 
-                  {worst != null && (
-                    <p className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Clock className="w-3 h-3" /> Worst trip for the group: <span className="font-medium text-foreground">{worst}m</span>
-                    </p>
-                  )}
+                  <VenueScore breakdown={breakdown} />
 
                   {v.travel_times && Object.keys(v.travel_times).length > 0 && (
                     <div className="flex flex-wrap gap-1.5">

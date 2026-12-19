@@ -28,6 +28,22 @@ had been paused):
 - Client: `src/lib/api.ts` (fetch wrapper), `src/lib/realtime.ts` (shared
   WebSocket per meetup), hooks in `src/hooks/`.
 
+## Scoring, quick plan and saved places
+- `src/lib/score.ts`: the FairMeet Score (0-100) shown on venue cards, with a
+  "Why this venue?" breakdown (`src/components/VenueScore.tsx`): fairness 40%,
+  average travel time 30%, rating 20% (left out when a venue has none, as with
+  OSM) and closeness to the centre 10%. Computed in the browser from saved
+  travel times; the server's own ranking is unchanged. `sortScored` backs the
+  sort menu.
+- `/plan` (`src/pages/SoloPlan.tsx`): quick plan with no account. One person
+  enters 2-10 starting points; `POST /api/plan/search` runs the same venue
+  search without storing anything. Rate limited with SEARCH_LIMITER per IP.
+- Saved places: `favorite_places` table (`migrations/0002_favorite_places.sql`),
+  `GET/POST /api/favorites`, `DELETE /api/favorites/:id`; heart button on venue
+  cards, list on the dashboard. Guests with saved places are kept by cleanup.
+- Overview tab: "Add to Google Calendar" opens a prefilled Google Calendar
+  event (link only, no Google API).
+
 ## Authorization rules (enforced in the Worker)
 - Only participants can read or change a meetup, its venues, votes and chat.
 - Only the organizer can rename, schedule, confirm or delete a meetup.

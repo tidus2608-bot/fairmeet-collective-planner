@@ -329,6 +329,42 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
     if (!row) throw new HttpError(404, 'That invite code is not valid');
     return json({ name: row.name, organizer_name: row.organizer_name ?? 'Someone', participant_count: Number(row.participant_count) });
   }
+  // Single-person planning: anyone can try FairMeet without an account. One
+  // person enters everyone's starting points; nothing is stored.
+  if (path === '/api/plan/search' && method === 'POST') {
+    await limit(env.SEARCH_LIMITER, `plan:${clientIp(request)}`);
+    const b = await body<{ people?: unknown; categories?: unknown; open_now?: unknown; max_travel_minutes?: unknown }>(request);
+    if (!Array.isArray(b.people) || b.people.length < 2 || b.people.length > 10) {
+      throw new HttpError(400, 'Add between 2 and 10 starting points');
+    }
+    const located: Participant[] = b.people.map((p, i) => {
+      const q = (p ?? {}) as { location?: unknown; transport_mode?: unknown };
+      if (!isLatLng(q.location)) throw new HttpError(400, `Starting point ${i + 1} has no location`);
+      const mode = typeof q.transport_mode === 'string' && TRANSPORT_MODES.has(q.transport_mode) ? q.transport_mode : 'driving';
+      return { user_id: `p${i + 1}`, location: { lat: q.location.lat, lng: q.location.lng }, transport_mode: mode };
+    });
+    const allowed = new Set(DEFAULT_PREFS.categories);
+    const categories = Array.isArray(b.categories)
+      ? [...new Set(b.categories.filter((c): c is string => typeof c === 'string' && allowed.has(c)))]
+      : [];
+    const prefs: Prefs = {
+      ...DEFAULT_PREFS,
+      categories: categories.length ? categories : DEFAULT_PREFS.categories,
+      open_now: b.open_now === true,
+      max_travel_minutes: Math.min(600, Math.max(5, Number(b.max_travel_minutes) || DEFAULT_PREFS.max_travel_minutes)),
+    };
+    const result = env.GOOGLE_MAPS_API_KEY
+      ? await searchVenues(env.GOOGLE_MAPS_API_KEY, located, () => prefs)
+      : await searchVenuesOsm(located, () => prefs, {
+          timeZone: (request as Request & { cf?: { timezone?: string } }).cf?.timezone,
+          orsApiKey: env.ORS_API_KEY,
+        }).catch((e: unknown) => {
+          console.error('OSM plan search failed:', (e as Error)?.message ?? String(e));
+          throw new HttpError(502, 'Venue search is unavailable right now. Please try again in a minute.');
+        });
+    return json(result);
+  }
+
   if (!user) throw new HttpError(401, 'Not signed in');
 
   // ----- preferences -----
@@ -351,6 +387,40 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
         .run();
       return json(p);
     }
+  }
+
+  // ----- favourite places -----
+  if (path === '/api/favorites' && method === 'GET') {
+    const rows = await env.DB.prepare(
+      'SELECT id, place_ref, name, category, address, location, created_at FROM favorite_places WHERE user_id = ? ORDER BY created_at DESC',
+    )
+      .bind(user.id)
+      .all<Row>();
+    return json(rows.results.map((r) => ({ ...r, location: parseJson(r.location, { lat: 0, lng: 0 }) })));
+  }
+  if (path === '/api/favorites' && method === 'POST') {
+    const b = await body(request);
+    const placeRef = str(b.place_ref, 200);
+    const name = str(b.name, 200);
+    if (!placeRef || !name || !isLatLng(b.location)) throw new HttpError(400, 'A favourite needs a place, a name and a location');
+    const count = await env.DB.prepare('SELECT count(*) AS n FROM favorite_places WHERE user_id = ?').bind(user.id).first<{ n: number }>();
+    if (Number(count?.n ?? 0) >= 200) throw new HttpError(400, 'You can save up to 200 places');
+    const category = str(b.category, 30) ?? 'Food';
+    const address = typeof b.address === 'string' ? b.address.trim().slice(0, 300) : '';
+    const id = uuid();
+    await env.DB.prepare(
+      `INSERT INTO favorite_places (id, user_id, place_ref, name, category, address, location) VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(user_id, place_ref) DO NOTHING`,
+    )
+      .bind(id, user.id, placeRef, name, category, address, JSON.stringify({ lat: b.location.lat, lng: b.location.lng }))
+      .run();
+    const row = await env.DB.prepare('SELECT id FROM favorite_places WHERE user_id = ? AND place_ref = ?').bind(user.id, placeRef).first<Row>();
+    return json({ id: row?.id ?? id });
+  }
+  const m0 = path.match(/^\/api\/favorites\/([\w-]+)$/);
+  if (m0 && method === 'DELETE') {
+    await env.DB.prepare('DELETE FROM favorite_places WHERE id = ? AND user_id = ?').bind(m0[1], user.id).run();
+    return json({ ok: true });
   }
 
   // ----- meetups -----
@@ -691,7 +761,8 @@ async function cleanup(env: Env) {
           AND NOT EXISTS (SELECT 1 FROM participants p WHERE p.user_id = users.id)
           AND NOT EXISTS (SELECT 1 FROM meetups m WHERE m.organizer_id = users.id)
           AND NOT EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = users.id)
-          AND NOT EXISTS (SELECT 1 FROM chat_messages c WHERE c.user_id = users.id)`,
+          AND NOT EXISTS (SELECT 1 FROM chat_messages c WHERE c.user_id = users.id)
+          AND NOT EXISTS (SELECT 1 FROM favorite_places f WHERE f.user_id = users.id)`,
     ),
   ]);
   console.log(`Cleanup: ${sessions.meta.changes ?? 0} expired sessions, ${guests.meta.changes ?? 0} unused guest accounts`);
