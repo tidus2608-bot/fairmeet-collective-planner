@@ -14,14 +14,9 @@ async function overpass(query: string): Promise<{ elements?: OsmElement[] }> {
   const problems: string[] = [];
   for (const url of OVERPASS_URLS) {
     try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          Accept: 'application/json',
-          'User-Agent': 'FairMeet/1.0 (meetup planner)',
-        },
-        body: `data=${encodeURIComponent(query)}`,
+      // GET keeps the query if the server redirects (a redirected POST loses its body).
+      const res = await fetch(`${url}?data=${encodeURIComponent(query)}`, {
+        headers: { Accept: 'application/json', 'User-Agent': 'FairMeet/1.0 (meetup planner)' },
       });
       const text = await res.text();
       if (res.ok) {
@@ -31,7 +26,10 @@ async function overpass(query: string): Promise<{ elements?: OsmElement[] }> {
           // fall through to the next instance
         }
       }
-      problems.push(`${new URL(url).host} ${res.status} ${text.slice(0, 160).replace(/\s+/g, ' ')}`);
+      // Overpass reports errors as an HTML page; keep its plain text.
+      const plain = text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+      const at = plain.search(/(Error|runtime|remark)/i);
+      problems.push(`${new URL(url).host} ${res.status} ${plain.slice(Math.max(0, at), Math.max(0, at) + 300)}`);
     } catch (e) {
       problems.push(`${new URL(url).host} ${(e as Error).message}`);
     }
