@@ -43,3 +43,11 @@ had been paused):
 - Feature branch + PR into `main`; CI (`verify`) must pass: lint, type-check
   (app + worker), test, build.
 - Merging to `main` deploys via `.github/workflows/deploy.yml`.
+
+## Limits and cleanup
+- Rate limits (Cloudflare's built-in binding, per location, approximate):
+  log-in/sign-up/password change 10 a minute per IP; guest accounts, invite
+  checks and joining 30 a minute per IP; venue search 6 a minute per user.
+- A daily cron at 20:00 UTC deletes expired sessions and guest accounts that
+  are in no meetup, organize none, wrote no chat, have no session and are
+  over 7 days old. Changing a password signs out every other device.

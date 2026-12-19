@@ -12,6 +12,20 @@ class HttpError extends Error {
   }
 }
 
+// Rate limits. If a limiter isn't bound (local tests), the request goes ahead.
+async function limit(limiter: RateLimit | undefined, key: string) {
+  if (!limiter) return;
+  let ok = true;
+  try {
+    ok = (await limiter.limit({ key })).success;
+  } catch (e) {
+    console.error('Rate limiter failed', e);
+  }
+  if (!ok) throw new HttpError(429, 'Too many attempts. Please wait a minute and try again.');
+}
+
+const clientIp = (request: Request) => request.headers.get('CF-Connecting-IP') ?? 'unknown';
+
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(data), {
     status,
@@ -192,6 +206,12 @@ async function newInviteCode(env: Env): Promise<string> {
 
 async function handleAuth(request: Request, env: Env, path: string, user: UserRow | null): Promise<Response> {
   const method = request.method;
+  if (method === 'POST' && ['/api/auth/signup', '/api/auth/login', '/api/auth/password'].includes(path)) {
+    await limit(env.AUTH_LIMITER, `auth:${clientIp(request)}`);
+  }
+  if (method === 'POST' && path === '/api/auth/guest') {
+    await limit(env.PUBLIC_LIMITER, `guest:${clientIp(request)}`);
+  }
 
   if (path === '/api/auth/me' && method === 'GET') {
     return json({ user: user ? toPublicUser(user) : null });
@@ -264,7 +284,10 @@ async function handleAuth(request: Request, env: Env, path: string, user: UserRo
     if (!row || !(await verifyPassword(current, row.password_hash))) throw new HttpError(401, 'Current password is wrong');
     if (next.length < 8 || next.length > 200) throw new HttpError(400, 'Use a password of at least 8 characters');
     await env.DB.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(await hashPassword(next), user.id).run();
-    return json({ ok: true });
+    // Sign out every other device; this one gets a fresh session.
+    await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id).run();
+    const cookie = await startSession(env, user.id);
+    return json({ ok: true }, 200, { 'Set-Cookie': cookie });
   }
 
   throw new HttpError(404, 'Not found');
@@ -295,6 +318,7 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
   // display name and how many people are in it.
   const invite = path.match(/^\/api\/invite\/([A-Za-z0-9]{4,20})$/);
   if (invite && method === 'GET') {
+    await limit(env.PUBLIC_LIMITER, `invite:${clientIp(request)}`);
     const row = await env.DB.prepare(
       `SELECT m.name, (SELECT user_name FROM participants WHERE meetup_id = m.id AND user_id = m.organizer_id) AS organizer_name,
               (SELECT count(*) FROM participants WHERE meetup_id = m.id) AS participant_count
@@ -350,6 +374,7 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
   }
 
   if (path === '/api/join' && method === 'POST') {
+    await limit(env.PUBLIC_LIMITER, `join:${clientIp(request)}`);
     const b = await body(request);
     const code = str(b.code, 20)?.toUpperCase();
     if (!code) throw new HttpError(400, 'Enter an invite code');
@@ -524,6 +549,7 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
   if (m && method === 'POST') {
     const id = m[1];
     await requireParticipant(env, id, user.id);
+    await limit(env.SEARCH_LIMITER, `search:${user.id}`);
     const b = await body<{ departureTime?: string }>(request);
     const parts = await env.DB.prepare('SELECT user_id, location, transport_mode, venue_prefs FROM participants WHERE meetup_id = ?')
       .bind(id)
@@ -653,7 +679,29 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
   throw new HttpError(404, 'Not found');
 }
 
+// Daily cleanup: expired sign-ins, and guest accounts that are in no meetup and
+// haven't signed in for 7 days (their sessions have all expired or ended).
+async function cleanup(env: Env) {
+  const [sessions, guests] = await env.DB.batch([
+    env.DB.prepare(`DELETE FROM sessions WHERE expires_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now')`),
+    env.DB.prepare(
+      `DELETE FROM users
+        WHERE is_guest = 1
+          AND created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-7 days')
+          AND NOT EXISTS (SELECT 1 FROM participants p WHERE p.user_id = users.id)
+          AND NOT EXISTS (SELECT 1 FROM meetups m WHERE m.organizer_id = users.id)
+          AND NOT EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = users.id)
+          AND NOT EXISTS (SELECT 1 FROM chat_messages c WHERE c.user_id = users.id)`,
+    ),
+  ]);
+  console.log(`Cleanup: ${sessions.meta.changes ?? 0} expired sessions, ${guests.meta.changes ?? 0} unused guest accounts`);
+}
+
 export default {
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(cleanup(env));
+  },
+
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) {
