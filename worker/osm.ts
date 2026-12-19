@@ -1,26 +1,39 @@
 // Free venue search with OpenStreetMap data, used when no Google key is set.
 // Venues come from public Overpass API instances whose policies allow use in
-// any project or are free without a key (Private.coffee, VK Maps, dresel.systems). OSM has no travel-time service here, so
+// any project or are free without a key (Private.coffee, VK Maps, and the regional dresel.systems instance). OSM has no travel-time service here, so
 // travel times are estimates from straight-line distance and typical speeds.
 import { DEFAULT_PREFS, type Participant, type Prefs } from './venues';
 import { isOpenAt, localTime } from './openingHours';
 import { routeMinutes } from './routing';
 
-const OVERPASS_URLS = [
+const GLOBAL_OVERPASS_URLS = [
   'https://overpass.private.coffee/api/interpreter',
   'https://maps.vk.com/osm/tools/overpass/api/interpreter',
-  'https://ovp.dresel.systems/api/interpreter',
 ];
+
+// dresel.systems runs one instance per region (the plain /api/ path holds
+// Europe only), so pick the one that covers the search area.
+function dreselUrl(lat: number, lng: number): string {
+  const base = 'https://ovp.dresel.systems';
+  if (lat >= 35 && lng >= -25 && lng <= 45) return `${base}/api/interpreter`; // Europe
+  if (lat >= 7 && lat < 23 && lng >= -118 && lng <= -59) return `${base}/api-ca/interpreter`; // Central America
+  if (lat >= 15 && lng >= -170 && lng < -50) return `${base}/api-na/interpreter`; // North America
+  if (lat < 15 && lng >= -92 && lng <= -30) return `${base}/api-sa/interpreter`; // South America
+  if (lat < 38 && lat >= -36 && lng >= -20 && lng <= 52) return `${base}/api-af/interpreter`; // Africa
+  if (lat < -10 && lng >= 110) return `${base}/api-oc/interpreter`; // Oceania
+  if (lng > 25) return `${base}/api-as/interpreter`; // Asia
+  return `${base}/api/interpreter`;
+}
 
 // Tries each instance in turn; a non-JSON reply (an error page) counts as a failure.
 // An empty answer also moves on to the next instance, because a server with
 // missing or stale data can return nothing for a busy area; the empty answer is
 // returned only if every instance answered and none had places.
-async function overpass(query: string): Promise<{ elements?: OsmElement[] }> {
+async function overpass(query: string, near: { lat: number; lng: number }): Promise<{ elements?: OsmElement[] }> {
   const problems: string[] = [];
   let empty: { elements?: OsmElement[] } | null = null;
   let failures = 0;
-  for (const url of OVERPASS_URLS) {
+  for (const url of [...GLOBAL_OVERPASS_URLS, dreselUrl(near.lat, near.lng)]) {
     try {
       // GET keeps the query if the server redirects (a redirected POST loses its body).
       const controller = new AbortController();
@@ -154,7 +167,7 @@ export async function searchVenuesOsm(
   // One statement for all amenity types keeps the query cheap for the server.
   const query = `[out:json][timeout:20];nwr["amenity"~"^(${amenities.join('|')})$"]["name"]${around};out center tags 500;`;
 
-  const data = await overpass(query);
+  const data = await overpass(query, center);
 
   const candidates = (data.elements ?? [])
     .map((el) => {
