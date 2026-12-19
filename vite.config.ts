@@ -10,6 +10,10 @@ export default defineConfig(() => ({
     hmr: {
       overlay: false,
     },
+    // Local development: run the Worker with `npm run dev:api` (port 8787).
+    proxy: {
+      "/api": { target: "http://127.0.0.1:8787", ws: true },
+    },
   },
   plugins: [react()],
   resolve: {
@@ -24,7 +28,6 @@ export default defineConfig(() => ({
         manualChunks: {
           "react-vendor": ["react", "react-dom", "react-router-dom"],
           "google-maps": ["@react-google-maps/api"],
-          supabase: ["@supabase/supabase-js"],
           "query-vendor": ["@tanstack/react-query"],
         },
       },

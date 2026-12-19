@@ -4,23 +4,26 @@ import { MapPin, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 
+// Change password for a signed-in account (current password required).
 export default function ResetPassword() {
   const navigate = useNavigate();
+  const { changePassword } = useAuth();
+  const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length < 6) { toast.error('Password must be at least 6 characters'); return; }
+    if (password.length < 8) { toast.error('Password must be at least 8 characters'); return; }
     setLoading(true);
-    const { error } = await supabase.auth.updateUser({ password });
+    const { error } = await changePassword(current, password);
     setLoading(false);
     if (error) { toast.error(error.message); return; }
-    toast.success('Password updated — you can use it now.');
-    navigate('/dashboard', { replace: true });
+    toast.success('Password updated');
+    navigate('/settings', { replace: true });
   };
 
   return (
@@ -30,13 +33,17 @@ export default function ResetPassword() {
           <div className="mx-auto w-16 h-16 bg-primary rounded-2xl flex items-center justify-center">
             <MapPin className="w-8 h-8 text-primary-foreground" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">Set a new password</h1>
-          <p className="text-sm text-muted-foreground">Enter a new password for your account.</p>
+          <h1 className="text-2xl font-bold tracking-tight">Change password</h1>
+          <p className="text-sm text-muted-foreground">Enter your current password, then a new one.</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
+            <Label htmlFor="current-password">Current password</Label>
+            <Input id="current-password" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
+          </div>
+          <div className="space-y-1.5">
             <Label htmlFor="new-password">New password</Label>
-            <Input id="new-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required minLength={6} />
+            <Input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" required minLength={8} />
           </div>
           <Button type="submit" className="w-full h-12" disabled={loading}>
             {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
