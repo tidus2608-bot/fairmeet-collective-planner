@@ -52,4 +52,6 @@ interface Env {
   ROOM: DurableObjectNamespace;
   ASSETS: Fetcher;
   GOOGLE_MAPS_API_KEY?: string;
+  /** openrouteservice API key, set as a Worker secret, for real route travel times. */
+  ORS_API_KEY?: string;
 }
