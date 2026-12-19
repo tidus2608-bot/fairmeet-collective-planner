@@ -1,12 +1,13 @@
 // Free venue search with OpenStreetMap data, used when no Google key is set.
 // Venues come from public Overpass API instances whose policies allow use in
-// any project (Private.coffee first, then VK Maps). OSM has no travel-time service here, so
+// any project or are free without a key (Private.coffee, VK Maps, dresel.systems). OSM has no travel-time service here, so
 // travel times are estimates from straight-line distance and typical speeds.
 import { DEFAULT_PREFS, type Participant, type Prefs } from './venues';
 
 const OVERPASS_URLS = [
   'https://overpass.private.coffee/api/interpreter',
   'https://maps.vk.com/osm/tools/overpass/api/interpreter',
+  'https://ovp.dresel.systems/api/interpreter',
 ];
 
 // Tries each instance in turn; a non-JSON reply (an error page) counts as a failure.
@@ -15,15 +16,25 @@ async function overpass(query: string): Promise<{ elements?: OsmElement[] }> {
   for (const url of OVERPASS_URLS) {
     try {
       // GET keeps the query if the server redirects (a redirected POST loses its body).
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15_000);
       const res = await fetch(`${url}?data=${encodeURIComponent(query)}`, {
         headers: { Accept: 'application/json', 'User-Agent': 'FairMeet/1.0 (meetup planner)' },
-      });
+        signal: controller.signal,
+      }).finally(() => clearTimeout(timer));
       const text = await res.text();
       if (res.ok) {
         try {
-          return JSON.parse(text) as { elements?: OsmElement[] };
+          const data = JSON.parse(text) as { elements?: OsmElement[]; remark?: string };
+          // A timeout or memory error comes back as JSON with a remark and no data.
+          if (data.remark && /error/i.test(data.remark) && !data.elements?.length) {
+            problems.push(`${new URL(url).host} remark: ${data.remark.slice(0, 200)}`);
+            continue;
+          }
+          console.log(`Overpass ${new URL(url).host}: ${data.elements?.length ?? 0} elements${data.remark ? `, remark: ${data.remark.slice(0, 120)}` : ''}`);
+          return data;
         } catch {
-          // fall through to the next instance
+          // not JSON: fall through and record the error page
         }
       }
       // Overpass reports errors as an HTML page; keep its plain text.
@@ -72,9 +83,6 @@ function estimateMinutes(mode: string | undefined, metres: number): number {
   return Math.round(FIXED_MINUTES[m] + ((metres * DETOUR) / 1000 / SPEED_KMH[m]) * 60);
 }
 
-// Overpass QL string literals: escape backslashes and quotes, keep it short.
-const qlEscape = (s: string) => s.replace(/[\\"]/g, '').slice(0, 40);
-
 interface OsmElement {
   type: string;
   id: number;
@@ -105,19 +113,10 @@ export async function searchVenuesOsm(located: Participant[], prefsFor: (userId:
   const searchRadius = Math.round(clamp(spreadRadius + 2000, 3000, 12000));
 
   const around = `(around:${searchRadius},${center.lat.toFixed(6)},${center.lng.toFixed(6)})`;
-  const lines: string[] = [];
-  for (const cat of categories) {
-    for (const amenity of CATEGORY_AMENITIES[cat]) {
-      // A cuisine preference narrows food places only.
-      if (cat === 'Food' && cuisines.length) {
-        for (const c of cuisines) lines.push(`nwr["amenity"="${amenity}"]["name"]["cuisine"~"${qlEscape(c)}",i]${around};`);
-      } else {
-        lines.push(`nwr["amenity"="${amenity}"]["name"]${around};`);
-      }
-    }
-  }
-  if (!lines.length) return { midpoint: center, radius: searchRadius, venues: [], source: 'openstreetmap' };
-  const query = `[out:json][timeout:25];(${lines.join('')});out center tags 400;`;
+  const amenities = categories.flatMap((c) => CATEGORY_AMENITIES[c]);
+  if (!amenities.length) return { midpoint: center, radius: searchRadius, venues: [], source: 'openstreetmap' };
+  // One statement for all amenity types keeps the query cheap for the server.
+  const query = `[out:json][timeout:20];nwr["amenity"~"^(${amenities.join('|')})$"]["name"]${around};out center tags 500;`;
 
   const data = await overpass(query);
 
@@ -131,6 +130,8 @@ export async function searchVenuesOsm(located: Participant[], prefsFor: (userId:
       const category = Object.entries(CATEGORY_AMENITIES).find(([, list]) => list.includes(amenity))?.[0] ?? 'Food';
       const haystack = `${tags.name} ${tags.cuisine ?? ''} ${Object.keys(tags).filter((k) => k.startsWith('diet:') && tags[k] !== 'no').join(' ')}`.toLowerCase();
       if (keywords.length && !keywords.every((k) => haystack.includes(k))) return null;
+      // A cuisine preference narrows food places only.
+      if (category === 'Food' && cuisines.length && !cuisines.some((c) => (tags.cuisine ?? '').toLowerCase().includes(c))) return null;
       const location = { lat, lng };
       if (haversine(center, location) > searchRadius) return null;
       return { id: `osm:${el.type}/${el.id}`, tags, category, location };
