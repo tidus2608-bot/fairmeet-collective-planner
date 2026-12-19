@@ -12,8 +12,12 @@ const OVERPASS_URLS = [
 ];
 
 // Tries each instance in turn; a non-JSON reply (an error page) counts as a failure.
+// An empty answer also moves on to the next instance, because a server with
+// missing or stale data can return nothing for a busy area; the empty answer is
+// kept and returned only if no instance has places.
 async function overpass(query: string): Promise<{ elements?: OsmElement[] }> {
   const problems: string[] = [];
+  let empty: { elements?: OsmElement[] } | null = null;
   for (const url of OVERPASS_URLS) {
     try {
       // GET keeps the query if the server redirects (a redirected POST loses its body).
@@ -40,7 +44,10 @@ async function overpass(query: string): Promise<{ elements?: OsmElement[] }> {
             continue;
           }
           console.log(`Overpass ${new URL(url).host}: ${data.elements?.length ?? 0} elements${data.remark ? `, remark: ${data.remark.slice(0, 120)}` : ''}`);
-          return data;
+          if (data.elements?.length) return data;
+          empty ??= data;
+          problems.push(`${new URL(url).host} returned no elements`);
+          continue;
         } catch {
           // not JSON: fall through and record the error page
         }
@@ -52,6 +59,10 @@ async function overpass(query: string): Promise<{ elements?: OsmElement[] }> {
     } catch (e) {
       problems.push(`${new URL(url).host} ${(e as Error).message}`);
     }
+  }
+  if (empty) {
+    console.log(`Overpass: no instance had places (${problems.join(' | ')})`);
+    return empty;
   }
   throw new Error(`All Overpass instances failed: ${problems.join(' | ')}`);
 }
