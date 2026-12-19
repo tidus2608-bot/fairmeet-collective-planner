@@ -82,6 +82,13 @@ export default function Login() {
             {isSignUp ? 'Sign in' : 'Sign up'}
           </button>
         </p>
+
+        <div className="rounded-lg border border-dashed p-4 text-center space-y-2">
+          <p className="text-sm text-muted-foreground">Just want a quick answer for your group?</p>
+          <Button variant="outline" className="w-full" onClick={() => navigate('/plan')}>
+            Try a quick plan without an account
+          </Button>
+        </div>
       </div>
     </div>
   );

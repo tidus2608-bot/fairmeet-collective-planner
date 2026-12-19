@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { MeetupRow, useUpdateMeetup, useDeleteMeetup, useLeaveMeetup } from '@/hooks/useMeetups';
-import { downloadMeetupICS } from '@/lib/calendar';
+import { downloadMeetupICS, googleCalendarUrl } from '@/lib/calendar';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 
@@ -141,9 +141,27 @@ export default function OverviewTab({ meetup, userId }: Props) {
             </div>
           </div>
           {meetup.scheduled_at && (
-            <Button variant="outline" size="sm" className="gap-1.5" onClick={handleAddToCalendar}>
-              <CalendarPlus className="w-3.5 h-3.5" /> Add to calendar
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" className="gap-1.5" onClick={handleAddToCalendar}>
+                <CalendarPlus className="w-3.5 h-3.5" /> Download calendar file
+              </Button>
+              <Button variant="outline" size="sm" className="gap-1.5" asChild>
+                <a
+                  href={googleCalendarUrl({
+                    title: meetup.name,
+                    start: meetup.scheduled_at,
+                    location: meetup.final_venue
+                      ? [meetup.final_venue.name, meetup.final_venue.address].filter(Boolean).join(', ')
+                      : undefined,
+                    details: `Planned with FairMeet: ${window.location.origin}/meetup/${meetup.id}`,
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" /> Add to Google Calendar
+                </a>
+              </Button>
+            </div>
           )}
         </CardContent>
       </Card>

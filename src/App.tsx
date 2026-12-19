@@ -15,6 +15,7 @@ const Settings = lazy(() => import("@/pages/Settings"));
 const JoinMeetup = lazy(() => import("@/pages/JoinMeetup"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
+const SoloPlan = lazy(() => import("@/pages/SoloPlan"));
 
 const queryClient = new QueryClient();
 
@@ -40,6 +41,7 @@ const AppRoutes = () => (
         <Route path="/meetup/:id" element={<ProtectedRoute><MeetupDetails /></ProtectedRoute>} />
         <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
         <Route path="/join/:code" element={<JoinMeetup />} />
+        <Route path="/plan" element={<SoloPlan />} />
         <Route path="/change-password" element={<ProtectedRoute><ResetPassword /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>

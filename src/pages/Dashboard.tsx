@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, LogOut, ChevronRight, Loader2, Settings as SettingsIcon, CalendarClock, ArrowRight, MapPin, Calendar, Users } from 'lucide-react';
+import { Plus, LogOut, ChevronRight, Loader2, Settings as SettingsIcon, CalendarClock, ArrowRight, MapPin, Calendar, Users, Zap } from 'lucide-react';
+import SavedPlaces from '@/components/SavedPlaces';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -200,6 +201,9 @@ export default function Dashboard() {
               </div>
             </DialogContent>
           </Dialog>
+          <Button variant="outline" className="gap-2" onClick={() => navigate('/plan')}>
+            <Zap className="w-4 h-4" /> Quick plan
+          </Button>
         </div>
 
         <div className="flex gap-2">
@@ -277,6 +281,8 @@ export default function Dashboard() {
             })}
           </div>
         )}
+
+        <SavedPlaces />
       </div>
     </div>
   );

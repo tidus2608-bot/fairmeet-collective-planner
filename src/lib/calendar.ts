@@ -39,3 +39,18 @@ export function downloadMeetupICS({ id, title, start, location }: MeetupEvent) {
   a.click();
   URL.revokeObjectURL(url);
 }
+
+// Link that opens Google Calendar with the event filled in, ready to save.
+// Nothing is sent to Google until the person opens the link and saves it.
+export function googleCalendarUrl({ title, start, location, details }: Omit<MeetupEvent, 'id'> & { details?: string }): string {
+  const startDate = new Date(start);
+  const endDate = new Date(startDate.getTime() + 2 * 60 * 60 * 1000);
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: title,
+    dates: `${toICSDate(startDate)}/${toICSDate(endDate)}`,
+  });
+  if (location) params.set('location', location);
+  if (details) params.set('details', details);
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
