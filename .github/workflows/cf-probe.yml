@@ -18,6 +18,6 @@ jobs:
           api GET /accounts/$A/d1/database
           printf 'export class MeetupRoom { constructor(s,e){} async fetch(){ return new Response("ok") } }\nexport default { async fetch(r, env) { const n = await env.DB.prepare("select count(*) c from users").first(); return new Response("FairMeet is being rebuilt " + JSON.stringify(n)) } };' > /tmp/w.js
           echo '{"main_module":"w.js","compatibility_date":"2026-12-01","bindings":[{"type":"d1","name":"DB","id":"8bf5e1d4-e147-4244-882e-472ceec94262"},{"type":"durable_object_namespace","name":"ROOM","class_name":"MeetupRoom"}],"migrations":{"new_tag":"v1","new_sqlite_classes":["MeetupRoom"]}}' > /tmp/m.json
-          api PUT /accounts/$A/workers/scripts/fairmeet
-          api GET /accounts/$A/workers/subdomain
-          api GET /accounts/$A/workers/scripts/fairmeet/subdomain -F "metadata=@/tmp/m.json;type=application/json" -F "w.js=@/tmp/w.js;type=application/javascript+module"
+          api PUT /accounts/$A/workers/scripts/fairmeet -F "metadata=@/tmp/m.json;type=application/json" -F "w.js=@/tmp/w.js;type=application/javascript+module"
+          api GET /accounts/$A/workers/scripts/fairmeet/subdomain
+          curl -s https://fairmeet.$(curl -s -H "Authorization: Bearer $T" https://api.cloudflare.com/client/v4/accounts/$A/workers/subdomain | jq -r .result.subdomain).workers.dev/ ; echo
