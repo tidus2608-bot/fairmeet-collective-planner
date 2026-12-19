@@ -213,7 +213,9 @@ export async function searchVenuesOsm(
       routed = r.minutes;
       if (r.failed.length) console.error(`openrouteservice failed: ${r.failed.join(' | ').slice(0, 400)}`);
       console.log(`openrouteservice: routed ${r.routed} of ${located.length} people to ${pool.length} venues`);
-      travelTimeSource = r.routed === 0 ? 'estimate' : r.routed === located.length ? 'openrouteservice' : 'mixed';
+      // "openrouteservice" only if every person-to-venue time is a real route.
+      const allRouted = located.every((p) => routed[p.user_id]?.length === pool.length && routed[p.user_id].every((m) => m !== null));
+      travelTimeSource = r.routed === 0 ? 'estimate' : allRouted ? 'openrouteservice' : 'mixed';
     }
   }
 
