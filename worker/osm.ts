@@ -1,10 +1,43 @@
 // Free venue search with OpenStreetMap data, used when no Google key is set.
-// Venues come from the Overpass API instance run by Private.coffee, whose
-// policy allows use in any project. OSM has no travel-time service here, so
+// Venues come from public Overpass API instances whose policies allow use in
+// any project (Private.coffee first, then VK Maps). OSM has no travel-time service here, so
 // travel times are estimates from straight-line distance and typical speeds.
 import { DEFAULT_PREFS, type Participant, type Prefs } from './venues';
 
-const OVERPASS_URL = 'https://overpass.private.coffee/api/interpreter';
+const OVERPASS_URLS = [
+  'https://overpass.private.coffee/api/interpreter',
+  'https://maps.vk.com/osm/tools/overpass/api/interpreter',
+];
+
+// Tries each instance in turn; a non-JSON reply (an error page) counts as a failure.
+async function overpass(query: string): Promise<{ elements?: OsmElement[] }> {
+  const problems: string[] = [];
+  for (const url of OVERPASS_URLS) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json',
+          'User-Agent': 'FairMeet/1.0 (meetup planner)',
+        },
+        body: `data=${encodeURIComponent(query)}`,
+      });
+      const text = await res.text();
+      if (res.ok) {
+        try {
+          return JSON.parse(text) as { elements?: OsmElement[] };
+        } catch {
+          // fall through to the next instance
+        }
+      }
+      problems.push(`${new URL(url).host} ${res.status} ${text.slice(0, 160).replace(/\s+/g, ' ')}`);
+    } catch (e) {
+      problems.push(`${new URL(url).host} ${(e as Error).message}`);
+    }
+  }
+  throw new Error(`All Overpass instances failed: ${problems.join(' | ')}`);
+}
 
 // Category -> OSM amenity values.
 const CATEGORY_AMENITIES: Record<string, string[]> = {
@@ -88,13 +121,7 @@ export async function searchVenuesOsm(located: Participant[], prefsFor: (userId:
   if (!lines.length) return { midpoint: center, radius: searchRadius, venues: [], source: 'openstreetmap' };
   const query = `[out:json][timeout:25];(${lines.join('')});out center tags 400;`;
 
-  const res = await fetch(OVERPASS_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'FairMeet/1.0 (meetup planner)' },
-    body: `data=${encodeURIComponent(query)}`,
-  });
-  if (!res.ok) throw new Error(`OpenStreetMap venue search failed (${res.status}). Please try again in a minute.`);
-  const data = (await res.json()) as { elements?: OsmElement[] };
+  const data = await overpass(query);
 
   const candidates = (data.elements ?? [])
     .map((el) => {

@@ -533,7 +533,7 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
     const result = env.GOOGLE_MAPS_API_KEY
       ? await searchVenues(env.GOOGLE_MAPS_API_KEY, located, prefsFor, b.departureTime)
       : await searchVenuesOsm(located, prefsFor).catch((e: unknown) => {
-          console.error('OSM venue search failed', e);
+          console.error('OSM venue search failed:', (e as Error)?.message ?? String(e));
           throw new HttpError(502, 'Venue search is unavailable right now. Please try again in a minute.');
         });
     return json(result);
