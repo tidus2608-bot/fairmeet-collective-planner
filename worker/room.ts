@@ -25,6 +25,21 @@ export class MeetupRoom {
       return new Response(null, { status: 204 });
     }
 
+    if (url.pathname === '/kick' && request.method === 'POST') {
+      // Close one user's sockets (they left), or all of them (meetup deleted).
+      // Code 4003 tells the client not to reconnect.
+      const userId = url.searchParams.get('userId');
+      const sockets = userId ? this.state.getWebSockets(userId) : this.state.getWebSockets();
+      for (const ws of sockets) {
+        try {
+          ws.close(4003, 'removed');
+        } catch {
+          // already closed
+        }
+      }
+      return new Response(null, { status: 204 });
+    }
+
     if (request.headers.get('Upgrade') !== 'websocket') {
       return new Response('Expected a WebSocket upgrade', { status: 426 });
     }

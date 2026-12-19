@@ -3,6 +3,7 @@
 // any project or are free without a key (Private.coffee, VK Maps, dresel.systems). OSM has no travel-time service here, so
 // travel times are estimates from straight-line distance and typical speeds.
 import { DEFAULT_PREFS, type Participant, type Prefs } from './venues';
+import { isOpenAt, localTime } from './openingHours';
 
 const OVERPASS_URLS = [
   'https://overpass.private.coffee/api/interpreter',
@@ -18,11 +19,18 @@ async function overpass(query: string): Promise<{ elements?: OsmElement[] }> {
       // GET keeps the query if the server redirects (a redirected POST loses its body).
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15_000);
-      const res = await fetch(`${url}?data=${encodeURIComponent(query)}`, {
-        headers: { Accept: 'application/json', 'User-Agent': 'FairMeet/1.0 (meetup planner)' },
-        signal: controller.signal,
-      }).finally(() => clearTimeout(timer));
-      const text = await res.text();
+      let res: Response;
+      let text: string;
+      try {
+        res = await fetch(`${url}?data=${encodeURIComponent(query)}`, {
+          headers: { Accept: 'application/json', 'User-Agent': 'FairMeet/1.0 (meetup planner)' },
+          signal: controller.signal,
+        });
+        // Keep the timer running while the body streams, so a stalled server still times out.
+        text = await res.text();
+      } finally {
+        clearTimeout(timer);
+      }
       if (res.ok) {
         try {
           const data = JSON.parse(text) as { elements?: OsmElement[]; remark?: string };
@@ -97,12 +105,20 @@ function addressOf(tags: Record<string, string>): string {
   return [street, tags['addr:suburb'] || tags['addr:district'], tags['addr:city']].filter(Boolean).join(', ');
 }
 
-export async function searchVenuesOsm(located: Participant[], prefsFor: (userId: string) => Prefs) {
+export async function searchVenuesOsm(
+  located: Participant[],
+  prefsFor: (userId: string) => Prefs,
+  opts: { timeZone?: string; now?: Date } = {},
+) {
   const allPrefs = located.map((p) => prefsFor(p.user_id));
   const maxTravelMin = Math.min(...allPrefs.map((pr) => pr.max_travel_minutes));
   const categories = [...new Set(allPrefs.flatMap((pr) => (pr.categories.length ? pr.categories : DEFAULT_PREFS.categories)))]
     .filter((c) => CATEGORY_AMENITIES[c]);
   const cuisines = [...new Set(allPrefs.map((pr) => CUISINE_TAG[pr.cuisine]).filter(Boolean))];
+  // Narrow food places to the chosen cuisines only when everyone picked one;
+  // if anyone left it open, other places stay in and matches rank a little higher.
+  const everyonePickedCuisine = allPrefs.every((pr) => Boolean(CUISINE_TAG[pr.cuisine]));
+  const openNow = allPrefs.some((pr) => pr.open_now);
   const keywords = [...new Set(allPrefs.map((pr) => pr.keyword.trim().toLowerCase()).filter(Boolean))];
 
   const center = {
@@ -111,6 +127,8 @@ export async function searchVenuesOsm(located: Participant[], prefsFor: (userId:
   };
   const spreadRadius = located.reduce((m, p) => Math.max(m, haversine(center, p.location)), 0);
   const searchRadius = Math.round(clamp(spreadRadius + 2000, 3000, 12000));
+
+  const nowLocal = localTime(opts.now ?? new Date(), opts.timeZone, center.lng);
 
   const around = `(around:${searchRadius},${center.lat.toFixed(6)},${center.lng.toFixed(6)})`;
   const amenities = categories.flatMap((c) => CATEGORY_AMENITIES[c]);
@@ -130,11 +148,16 @@ export async function searchVenuesOsm(located: Participant[], prefsFor: (userId:
       const category = Object.entries(CATEGORY_AMENITIES).find(([, list]) => list.includes(amenity))?.[0] ?? 'Food';
       const haystack = `${tags.name} ${tags.cuisine ?? ''} ${Object.keys(tags).filter((k) => k.startsWith('diet:') && tags[k] !== 'no').join(' ')}`.toLowerCase();
       if (keywords.length && !keywords.every((k) => haystack.includes(k))) return null;
-      // A cuisine preference narrows food places only.
-      if (category === 'Food' && cuisines.length && !cuisines.some((c) => (tags.cuisine ?? '').toLowerCase().includes(c))) return null;
+      // A cuisine preference applies to food places only.
+      const cuisineMatch = category === 'Food' && cuisines.some((c) => (tags.cuisine ?? '').toLowerCase().includes(c));
+      if (category === 'Food' && everyonePickedCuisine && !cuisineMatch) return null;
+      // "Open now only" drops places whose posted hours say they're closed;
+      // places with no or unreadable hours stay in, since OSM often lacks them.
+      const open = isOpenAt(tags.opening_hours, nowLocal);
+      if (openNow && open === false) return null;
       const location = { lat, lng };
       if (haversine(center, location) > searchRadius) return null;
-      return { id: `osm:${el.type}/${el.id}`, tags, category, location };
+      return { id: `osm:${el.type}/${el.id}`, tags, category, location, cuisineMatch, open };
     })
     .filter((x): x is NonNullable<typeof x> => x !== null);
 
@@ -151,7 +174,8 @@ export async function searchVenuesOsm(located: Participant[], prefsFor: (userId:
       const meanT = times.reduce((s, v) => s + v, 0) / times.length;
       // Same priorities as the Google path: equal travel time first, then
       // average and worst-case time.
-      return { c, travel_times, maxT, score: 0.7 * (maxT - minT) + 0.2 * meanT + 0.1 * maxT };
+      const bonus = (c.cuisineMatch ? 2 : 0) + (openNow && c.open === true ? 1 : 0);
+      return { c, travel_times, maxT, score: 0.7 * (maxT - minT) + 0.2 * meanT + 0.1 * maxT - bonus };
     })
     .filter((x) => x.maxT <= maxTravelMin)
     .sort((a, b) => a.score - b.score);
@@ -176,7 +200,9 @@ export async function searchVenuesOsm(located: Participant[], prefsFor: (userId:
     google_place_id: c.id,
     website: c.tags.website || c.tags['contact:website'] || null,
     phone: c.tags.phone || c.tags['contact:phone'] || null,
-    opening_hours: c.tags.opening_hours ? { weekday_text: [c.tags.opening_hours] } : null,
+    opening_hours: c.tags.opening_hours
+      ? { weekday_text: [c.tags.opening_hours], ...(c.open === null ? {} : { open_now: c.open }) }
+      : null,
   }));
 
   return { midpoint: center, radius: searchRadius, venues, source: 'openstreetmap' };

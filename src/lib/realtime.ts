@@ -41,11 +41,18 @@ function connect(meetupId: string, room: Room) {
       // ignore malformed events
     }
   };
-  ws.onclose = () => {
+  ws.onclose = (event) => {
     if (room.ping) clearInterval(room.ping);
     room.ping = null;
     room.ws = null;
     if (room.closed) return;
+    // 4003: the server removed us (we left the meetup, or it was deleted).
+    if (event.code === 4003) {
+      room.closed = true;
+      if (rooms.get(meetupId) === room) rooms.delete(meetupId);
+      room.listeners.forEach((l) => l({ type: 'changed' }));
+      return;
+    }
     const delay = Math.min(30_000, 1000 * 2 ** room.retry);
     room.retry += 1;
     room.timer = setTimeout(() => connect(meetupId, room), delay);
@@ -60,16 +67,15 @@ export function subscribeMeetup(meetupId: string, listener: Listener): () => voi
     connect(meetupId, room);
   }
   room.listeners.add(listener);
+  const r = room;
   return () => {
-    const r = rooms.get(meetupId);
-    if (!r) return;
     r.listeners.delete(listener);
     if (r.listeners.size === 0) {
       r.closed = true;
       if (r.timer) clearTimeout(r.timer);
       if (r.ping) clearInterval(r.ping);
       r.ws?.close();
-      rooms.delete(meetupId);
+      if (rooms.get(meetupId) === r) rooms.delete(meetupId);
     }
   };
 }

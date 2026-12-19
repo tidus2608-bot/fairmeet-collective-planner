@@ -407,6 +407,12 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
       await requireOrganizer(env, id, user.id);
       await env.DB.prepare('DELETE FROM meetups WHERE id = ?').bind(id).run();
       notify(env, ctx, id);
+      // The meetup is gone, so close every live connection to it.
+      ctx.waitUntil(
+        env.ROOM.get(env.ROOM.idFromName(id))
+          .fetch('https://room/kick', { method: 'POST' })
+          .then(() => undefined, () => undefined),
+      );
       return json({ ok: true });
     }
   }
@@ -418,6 +424,12 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
     if (method === 'DELETE') {
       await env.DB.prepare('DELETE FROM participants WHERE meetup_id = ? AND user_id = ?').bind(id, user.id).run();
       notify(env, ctx, id);
+      // Close the leaver's open live connections (other tabs) so they stop getting updates.
+      ctx.waitUntil(
+        env.ROOM.get(env.ROOM.idFromName(id))
+          .fetch(`https://room/kick?userId=${encodeURIComponent(user.id)}`, { method: 'POST' })
+          .then(() => undefined, () => undefined),
+      );
       return json({ ok: true });
     }
     if (method === 'PATCH') {
@@ -532,7 +544,9 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
     // Google when a server key is set; otherwise free OpenStreetMap data.
     const result = env.GOOGLE_MAPS_API_KEY
       ? await searchVenues(env.GOOGLE_MAPS_API_KEY, located, prefsFor, b.departureTime)
-      : await searchVenuesOsm(located, prefsFor).catch((e: unknown) => {
+      : await searchVenuesOsm(located, prefsFor, {
+          timeZone: (request as Request & { cf?: { timezone?: string } }).cf?.timezone,
+        }).catch((e: unknown) => {
           console.error('OSM venue search failed:', (e as Error)?.message ?? String(e));
           throw new HttpError(502, 'Venue search is unavailable right now. Please try again in a minute.');
         });
