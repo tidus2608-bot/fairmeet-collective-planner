@@ -83,7 +83,7 @@ export default function Login() {
           </Button>
         </p>
 
-        <div className="space-y-3 rounded-medium bg-surface-container-highest p-4 text-center">
+        <div className="space-y-3 rounded-medium border border-outline-variant p-4 text-center">
           <p className="text-body-medium text-on-surface-variant">Just want a quick answer for your group?</p>
           <Button variant="tonal" className="w-full" onClick={() => navigate('/plan')}>
             Try a quick plan without an account
