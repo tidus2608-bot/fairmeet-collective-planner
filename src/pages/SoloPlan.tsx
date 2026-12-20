@@ -209,7 +209,7 @@ export default function SoloPlan() {
                     <X className="w-4 h-4" />
                   </Button>
                 </div>
-                <div className="grid gap-2 sm:grid-cols-[1fr_180px]">
+                <div className="grid gap-2 sm:grid-cols-[1fr_220px]">
                   <PlacesAutocomplete
                     placeholder="Starting location"
                     defaultValue={p.address}

@@ -119,7 +119,7 @@ export default function WinnerView({ meetup, onOpenChat }: Props) {
       {/* Fairness card */}
       {(avgTime != null || maxTime != null || participants.length > 0) && (
         <Card variant="filled">
-          <CardContent className="space-y-4 p-4 sm:p-4">
+          <CardContent className="space-y-4 p-4">
             <h3 className="text-title-small text-on-surface">Why it's the fairest choice</h3>
             {avgTime != null && maxTime != null && (
               <div className="space-y-1.5">
