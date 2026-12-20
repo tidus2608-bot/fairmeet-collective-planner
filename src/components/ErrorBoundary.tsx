@@ -24,8 +24,8 @@ export default class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
-          <h1 className="text-xl font-semibold">Something went wrong</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="text-headline-small">Something went wrong</h1>
+          <p className="text-body-medium text-muted-foreground">
             An unexpected error occurred. Reloading the page usually fixes it.
           </p>
           <Button onClick={() => window.location.reload()}>Reload</Button>

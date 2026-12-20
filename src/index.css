@@ -1,5 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 @plugin "tailwindcss-animate";
 
@@ -7,90 +7,173 @@
 @variant dark (&:where(.dark, .dark *));
 
 /*
- * Map Tailwind utility classes to the CSS custom properties defined below.
- * @theme inline avoids creating duplicate properties — it references the
- * existing :root variables rather than replacing them.
+ * Material Design 3 (https://m3.material.io) for FairMeet.
+ *
+ * The --md-sys-* custom properties below follow Material's own token names
+ * (colour roles, type scale, shape scale, elevation, motion). Tailwind maps
+ * them to utilities, e.g. bg-surface-container, text-on-surface-variant,
+ * text-title-large, rounded-extra-large, shadow-elevation-2.
+ *
+ * Colours were generated with @material/material-color-utilities from the
+ * app's existing brand colours: seed #494bd6 (primary) and #006c49 (tertiary,
+ * the green used for "fair"/"winner"). Regenerate rather than hand-edit.
+ *
+ * The older shadcn/ui names (background, primary-foreground, muted, accent,
+ * destructive, border, input, ring...) are kept as aliases of Material roles
+ * so existing class names keep working.
  */
 @theme inline {
-  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
+  /* Material 3 colour roles */
+  --color-primary: var(--md-sys-color-primary);
+  --color-on-primary: var(--md-sys-color-on-primary);
+  --color-primary-container: var(--md-sys-color-primary-container);
+  --color-on-primary-container: var(--md-sys-color-on-primary-container);
+  --color-primary-fixed: var(--md-sys-color-primary-fixed);
+  --color-primary-fixed-dim: var(--md-sys-color-primary-fixed-dim);
+  --color-on-primary-fixed: var(--md-sys-color-on-primary-fixed);
+  --color-on-primary-fixed-variant: var(--md-sys-color-on-primary-fixed-variant);
+  --color-inverse-primary: var(--md-sys-color-inverse-primary);
+  --color-secondary: var(--md-sys-color-secondary);
+  --color-on-secondary: var(--md-sys-color-on-secondary);
+  --color-secondary-container: var(--md-sys-color-secondary-container);
+  --color-on-secondary-container: var(--md-sys-color-on-secondary-container);
+  --color-secondary-fixed: var(--md-sys-color-secondary-fixed);
+  --color-secondary-fixed-dim: var(--md-sys-color-secondary-fixed-dim);
+  --color-on-secondary-fixed: var(--md-sys-color-on-secondary-fixed);
+  --color-on-secondary-fixed-variant: var(--md-sys-color-on-secondary-fixed-variant);
+  --color-tertiary: var(--md-sys-color-tertiary);
+  --color-on-tertiary: var(--md-sys-color-on-tertiary);
+  --color-tertiary-container: var(--md-sys-color-tertiary-container);
+  --color-on-tertiary-container: var(--md-sys-color-on-tertiary-container);
+  --color-tertiary-fixed: var(--md-sys-color-tertiary-fixed);
+  --color-tertiary-fixed-dim: var(--md-sys-color-tertiary-fixed-dim);
+  --color-on-tertiary-fixed: var(--md-sys-color-on-tertiary-fixed);
+  --color-on-tertiary-fixed-variant: var(--md-sys-color-on-tertiary-fixed-variant);
+  --color-error: var(--md-sys-color-error);
+  --color-on-error: var(--md-sys-color-on-error);
+  --color-error-container: var(--md-sys-color-error-container);
+  --color-on-error-container: var(--md-sys-color-on-error-container);
+  --color-background: var(--md-sys-color-background);
+  --color-on-background: var(--md-sys-color-on-background);
+  --color-surface: var(--md-sys-color-surface);
+  --color-on-surface: var(--md-sys-color-on-surface);
+  --color-surface-variant: var(--md-sys-color-surface-variant);
+  --color-on-surface-variant: var(--md-sys-color-on-surface-variant);
+  --color-surface-dim: var(--md-sys-color-surface-dim);
+  --color-surface-bright: var(--md-sys-color-surface-bright);
+  --color-surface-container-lowest: var(--md-sys-color-surface-container-lowest);
+  --color-surface-container-low: var(--md-sys-color-surface-container-low);
+  --color-surface-container: var(--md-sys-color-surface-container);
+  --color-surface-container-high: var(--md-sys-color-surface-container-high);
+  --color-surface-container-highest: var(--md-sys-color-surface-container-highest);
+  --color-outline: var(--md-sys-color-outline);
+  --color-outline-variant: var(--md-sys-color-outline-variant);
+  --color-inverse-surface: var(--md-sys-color-inverse-surface);
+  --color-inverse-on-surface: var(--md-sys-color-inverse-on-surface);
+  --color-surface-tint: var(--md-sys-color-surface-tint);
+  --color-shadow: var(--md-sys-color-shadow);
+  --color-scrim: var(--md-sys-color-scrim);
+  --color-scrim: var(--md-sys-color-scrim);
 
-  /* Material 3 extended design tokens */
-  --color-surface: var(--surface);
-  --color-surface-container-lowest: var(--surface-container-lowest);
-  --color-surface-container-low: var(--surface-container-low);
-  --color-surface-container: var(--surface-container);
-  --color-surface-container-high: var(--surface-container-high);
-  --color-surface-container-highest: var(--surface-container-highest);
-  --color-surface-dim: var(--surface-dim);
-  --color-surface-bright: var(--surface-bright);
-  --color-surface-variant: var(--surface-variant);
-  --color-on-surface: var(--on-surface);
-  --color-on-surface-variant: var(--on-surface-variant);
-  --color-on-background: var(--on-background);
-  --color-on-primary: var(--on-primary);
-  --color-primary-container: var(--primary-container);
-  --color-on-primary-container: var(--on-primary-container);
-  --color-primary-fixed: var(--primary-fixed);
-  --color-primary-fixed-dim: var(--primary-fixed-dim);
-  --color-on-primary-fixed: var(--on-primary-fixed);
-  --color-on-primary-fixed-variant: var(--on-primary-fixed-variant);
-  --color-inverse-primary: var(--inverse-primary);
-  --color-on-secondary: var(--on-secondary);
-  --color-secondary-container: var(--secondary-container);
-  --color-on-secondary-container: var(--on-secondary-container);
-  --color-secondary-fixed: var(--secondary-fixed);
-  --color-secondary-fixed-dim: var(--secondary-fixed-dim);
-  --color-on-secondary-fixed: var(--on-secondary-fixed);
-  --color-on-secondary-fixed-variant: var(--on-secondary-fixed-variant);
-  --color-tertiary: var(--tertiary);
-  --color-on-tertiary: var(--on-tertiary);
-  --color-tertiary-container: var(--tertiary-container);
-  --color-on-tertiary-container: var(--on-tertiary-container);
-  --color-tertiary-fixed: var(--tertiary-fixed);
-  --color-tertiary-fixed-dim: var(--tertiary-fixed-dim);
-  --color-on-tertiary-fixed: var(--on-tertiary-fixed);
-  --color-on-tertiary-fixed-variant: var(--on-tertiary-fixed-variant);
-  --color-on-error: var(--on-error);
-  --color-error-container: var(--error-container);
-  --color-on-error-container: var(--on-error-container);
-  --color-outline: var(--outline);
-  --color-outline-variant: var(--outline-variant);
-  --color-inverse-surface: var(--inverse-surface);
-  --color-inverse-on-surface: var(--inverse-on-surface);
-  --color-surface-tint: var(--surface-tint);
+  /* Legacy shadcn/ui aliases -> Material 3 roles */
+  --color-background: var(--md-sys-color-surface);
+  --color-foreground: var(--md-sys-color-on-surface);
+  --color-card: var(--md-sys-color-surface-container-low);
+  --color-card-foreground: var(--md-sys-color-on-surface);
+  --color-popover: var(--md-sys-color-surface-container);
+  --color-popover-foreground: var(--md-sys-color-on-surface);
+  --color-primary-foreground: var(--md-sys-color-on-primary);
+  --color-secondary-foreground: var(--md-sys-color-on-secondary-container);
+  --color-muted: var(--md-sys-color-surface-container-highest);
+  --color-muted-foreground: var(--md-sys-color-on-surface-variant);
+  --color-accent: var(--md-sys-color-secondary-container);
+  --color-accent-foreground: var(--md-sys-color-on-secondary-container);
+  --color-destructive: var(--md-sys-color-error);
+  --color-destructive-foreground: var(--md-sys-color-on-error);
+  --color-border: var(--md-sys-color-outline-variant);
+  --color-input: var(--md-sys-color-outline);
+  --color-ring: var(--md-sys-color-secondary);
 
-  --color-sidebar: hsl(var(--sidebar-background));
-  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
-  --color-sidebar-primary: hsl(var(--sidebar-primary));
-  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
-  --color-sidebar-accent: hsl(var(--sidebar-accent));
-  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
-  --color-sidebar-border: hsl(var(--sidebar-border));
-  --color-sidebar-ring: hsl(var(--sidebar-ring));
+  /* Type scale (Material 3 baseline, Roboto) */
+  --text-display-large: 3.5625rem;
+  --text-display-large--line-height: 4rem;
+  --text-display-large--letter-spacing: -0.015625rem;
+  --text-display-large--font-weight: 400;
+  --text-display-medium: 2.8125rem;
+  --text-display-medium--line-height: 3.25rem;
+  --text-display-medium--font-weight: 400;
+  --text-display-small: 2.25rem;
+  --text-display-small--line-height: 2.75rem;
+  --text-display-small--font-weight: 400;
+  --text-headline-large: 2rem;
+  --text-headline-large--line-height: 2.5rem;
+  --text-headline-large--font-weight: 400;
+  --text-headline-medium: 1.75rem;
+  --text-headline-medium--line-height: 2.25rem;
+  --text-headline-medium--font-weight: 400;
+  --text-headline-small: 1.5rem;
+  --text-headline-small--line-height: 2rem;
+  --text-headline-small--font-weight: 400;
+  --text-title-large: 1.375rem;
+  --text-title-large--line-height: 1.75rem;
+  --text-title-large--font-weight: 400;
+  --text-title-medium: 1rem;
+  --text-title-medium--line-height: 1.5rem;
+  --text-title-medium--letter-spacing: 0.009375rem;
+  --text-title-medium--font-weight: 500;
+  --text-title-small: 0.875rem;
+  --text-title-small--line-height: 1.25rem;
+  --text-title-small--letter-spacing: 0.00625rem;
+  --text-title-small--font-weight: 500;
+  --text-body-large: 1rem;
+  --text-body-large--line-height: 1.5rem;
+  --text-body-large--letter-spacing: 0.03125rem;
+  --text-body-medium: 0.875rem;
+  --text-body-medium--line-height: 1.25rem;
+  --text-body-medium--letter-spacing: 0.015625rem;
+  --text-body-small: 0.75rem;
+  --text-body-small--line-height: 1rem;
+  --text-body-small--letter-spacing: 0.025rem;
+  --text-label-large: 0.875rem;
+  --text-label-large--line-height: 1.25rem;
+  --text-label-large--letter-spacing: 0.00625rem;
+  --text-label-large--font-weight: 500;
+  --text-label-medium: 0.75rem;
+  --text-label-medium--line-height: 1rem;
+  --text-label-medium--letter-spacing: 0.03125rem;
+  --text-label-medium--font-weight: 500;
+  --text-label-small: 0.6875rem;
+  --text-label-small--line-height: 1rem;
+  --text-label-small--letter-spacing: 0.03125rem;
+  --text-label-small--font-weight: 500;
 
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  /* Shape scale */
+  --radius-extra-small: 4px;
+  --radius-small: 8px;
+  --radius-medium: 12px;
+  --radius-large: 16px;
+  --radius-extra-large: 28px;
+  /* shadcn names, now on the Material scale */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  /* Elevation (Material 3 levels 1-5); shadow-sm/md/lg map onto 1/2/3 */
+  --shadow-elevation-1: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15);
+  --shadow-elevation-2: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
+  --shadow-elevation-3: 0 1px 3px 0 rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
+  --shadow-elevation-4: 0 2px 3px 0 rgb(0 0 0 / 0.3), 0 6px 10px 4px rgb(0 0 0 / 0.15);
+  --shadow-elevation-5: 0 4px 4px 0 rgb(0 0 0 / 0.3), 0 8px 12px 6px rgb(0 0 0 / 0.15);
+  --shadow-sm: var(--shadow-elevation-1);
+  --shadow-md: var(--shadow-elevation-2);
+  --shadow-lg: var(--shadow-elevation-3);
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
 
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
@@ -106,131 +189,110 @@
   to { height: 0; }
 }
 
-/* Light mode colour tokens */
+/* Light scheme */
 :root {
-  --background: 233 100% 99%;
-  --foreground: 209 71% 11%;
-
-  --card: 0 0% 100%;
-  --card-foreground: 209 71% 11%;
-
-  --popover: 0 0% 100%;
-  --popover-foreground: 209 71% 11%;
-
-  --primary: 239 62% 55%;
-  --primary-foreground: 0 0% 100%;
-
-  --secondary: 220 14% 96%;
-  --secondary-foreground: 224 71% 4%;
-
-  --muted: 220 14% 96%;
-  --muted-foreground: 220 9% 46%;
-
-  --accent: 220 14% 96%;
-  --accent-foreground: 224 71% 4%;
-
-  --destructive: 0 76% 40%;
-  --destructive-foreground: 0 0% 100%;
-
-  --border: 220 13% 91%;
-  --input: 220 13% 91%;
-  --ring: 239 62% 55%;
-
-  --radius: 0.5rem;
-
-  --sidebar-background: 0 0% 98%;
-  --sidebar-foreground: 240 5.3% 26.1%;
-  --sidebar-primary: 239 62% 55%;
-  --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 240 4.8% 95.9%;
-  --sidebar-accent-foreground: 240 5.9% 10%;
-  --sidebar-border: 220 13% 91%;
-  --sidebar-ring: 239 62% 55%;
-
-  /* Material 3 extended token values */
-  --surface: #f8f9ff;
-  --surface-container-lowest: #ffffff;
-  --surface-container-low: #eff4ff;
-  --surface-container: #e5eeff;
-  --surface-container-high: #dce9ff;
-  --surface-container-highest: #d3e4fe;
-  --surface-dim: #cbdbf5;
-  --surface-bright: #f8f9ff;
-  --surface-variant: #d3e4fe;
-  --on-surface: #0b1c30;
-  --on-surface-variant: #464554;
-  --on-background: #0b1c30;
-  --on-primary: #ffffff;
-  --primary-container: #6063ee;
-  --on-primary-container: #fffbff;
-  --primary-fixed: #e1e0ff;
-  --primary-fixed-dim: #c0c1ff;
-  --on-primary-fixed: #07006c;
-  --on-primary-fixed-variant: #2f2ebe;
-  --inverse-primary: #c0c1ff;
-  --on-secondary: #ffffff;
-  --secondary-container: #dce0e4;
-  --on-secondary-container: #5e6367;
-  --secondary-fixed: #dfe3e7;
-  --secondary-fixed-dim: #c3c7cb;
-  --on-secondary-fixed: #171c1f;
-  --on-secondary-fixed-variant: #43474b;
-  --tertiary: #006c49;
-  --on-tertiary: #ffffff;
-  --tertiary-container: #00885d;
-  --on-tertiary-container: #000703;
-  --tertiary-fixed: #6ffbbe;
-  --tertiary-fixed-dim: #4edea3;
-  --on-tertiary-fixed: #002113;
-  --on-tertiary-fixed-variant: #005236;
-  --on-error: #ffffff;
-  --error-container: #ffdad6;
-  --on-error-container: #93000a;
-  --outline: #767586;
-  --outline-variant: #c7c4d7;
-  --inverse-surface: #213145;
-  --inverse-on-surface: #eaf1ff;
-  --surface-tint: #494bd6;
+  --md-sys-color-primary: #494bd6;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #e1e0ff;
+  --md-sys-color-on-primary-container: #2f2ebe;
+  --md-sys-color-primary-fixed: #e1e0ff;
+  --md-sys-color-primary-fixed-dim: #c0c1ff;
+  --md-sys-color-on-primary-fixed: #06006c;
+  --md-sys-color-on-primary-fixed-variant: #2f2ebe;
+  --md-sys-color-inverse-primary: #c0c1ff;
+  --md-sys-color-secondary: #5d5c72;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #e2e0f9;
+  --md-sys-color-on-secondary-container: #454559;
+  --md-sys-color-secondary-fixed: #e2e0f9;
+  --md-sys-color-secondary-fixed-dim: #c6c4dd;
+  --md-sys-color-on-secondary-fixed: #191a2c;
+  --md-sys-color-on-secondary-fixed-variant: #454559;
+  --md-sys-color-tertiary: #0e6c4a;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #a1f4c9;
+  --md-sys-color-on-tertiary-container: #005236;
+  --md-sys-color-tertiary-fixed: #a1f4c9;
+  --md-sys-color-tertiary-fixed-dim: #85d7ae;
+  --md-sys-color-on-tertiary-fixed: #002113;
+  --md-sys-color-on-tertiary-fixed-variant: #005236;
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffdad6;
+  --md-sys-color-on-error-container: #93000a;
+  --md-sys-color-background: #fcf8ff;
+  --md-sys-color-on-background: #1b1b21;
+  --md-sys-color-surface: #fcf8ff;
+  --md-sys-color-on-surface: #1b1b21;
+  --md-sys-color-surface-variant: #e4e1ec;
+  --md-sys-color-on-surface-variant: #46464f;
+  --md-sys-color-surface-dim: #dcd9e0;
+  --md-sys-color-surface-bright: #fcf8ff;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f6f2fa;
+  --md-sys-color-surface-container: #f0ecf4;
+  --md-sys-color-surface-container-high: #eae7ef;
+  --md-sys-color-surface-container-highest: #e4e1e9;
+  --md-sys-color-outline: #777680;
+  --md-sys-color-outline-variant: #c8c5d0;
+  --md-sys-color-inverse-surface: #303036;
+  --md-sys-color-inverse-on-surface: #f3eff7;
+  --md-sys-color-surface-tint: #494bd6;
+  --md-sys-color-shadow: #000000;
+  --md-sys-color-scrim: #000000;
 }
 
-/* Dark mode colour tokens */
+/* Dark scheme (applied under a .dark ancestor) */
 .dark {
-  --background: 224 71% 4%;
-  --foreground: 210 40% 98%;
-
-  --card: 224 60% 8%;
-  --card-foreground: 210 40% 98%;
-
-  --popover: 224 60% 8%;
-  --popover-foreground: 210 40% 98%;
-
-  --primary: 239 84% 67%;
-  --primary-foreground: 0 0% 100%;
-
-  --secondary: 217 33% 17%;
-  --secondary-foreground: 210 40% 98%;
-
-  --muted: 217 33% 17%;
-  --muted-foreground: 215 20% 65%;
-
-  --accent: 217 33% 17%;
-  --accent-foreground: 210 40% 98%;
-
-  --destructive: 0 63% 31%;
-  --destructive-foreground: 210 40% 98%;
-
-  --border: 217 33% 17%;
-  --input: 217 33% 17%;
-  --ring: 239 84% 67%;
-
-  --sidebar-background: 224 60% 8%;
-  --sidebar-foreground: 240 4.8% 95.9%;
-  --sidebar-primary: 239 84% 67%;
-  --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 240 3.7% 15.9%;
-  --sidebar-accent-foreground: 240 4.8% 95.9%;
-  --sidebar-border: 240 3.7% 15.9%;
-  --sidebar-ring: 239 84% 67%;
+  --md-sys-color-primary: #c0c1ff;
+  --md-sys-color-on-primary: #1000a9;
+  --md-sys-color-primary-container: #2f2ebe;
+  --md-sys-color-on-primary-container: #e1e0ff;
+  --md-sys-color-primary-fixed: #e1e0ff;
+  --md-sys-color-primary-fixed-dim: #c0c1ff;
+  --md-sys-color-on-primary-fixed: #06006c;
+  --md-sys-color-on-primary-fixed-variant: #2f2ebe;
+  --md-sys-color-inverse-primary: #494bd6;
+  --md-sys-color-secondary: #c6c4dd;
+  --md-sys-color-on-secondary: #2e2f42;
+  --md-sys-color-secondary-container: #454559;
+  --md-sys-color-on-secondary-container: #e2e0f9;
+  --md-sys-color-secondary-fixed: #e2e0f9;
+  --md-sys-color-secondary-fixed-dim: #c6c4dd;
+  --md-sys-color-on-secondary-fixed: #191a2c;
+  --md-sys-color-on-secondary-fixed-variant: #454559;
+  --md-sys-color-tertiary: #85d7ae;
+  --md-sys-color-on-tertiary: #003824;
+  --md-sys-color-tertiary-container: #005236;
+  --md-sys-color-on-tertiary-container: #a1f4c9;
+  --md-sys-color-tertiary-fixed: #a1f4c9;
+  --md-sys-color-tertiary-fixed-dim: #85d7ae;
+  --md-sys-color-on-tertiary-fixed: #002113;
+  --md-sys-color-on-tertiary-fixed-variant: #005236;
+  --md-sys-color-error: #ffb4ab;
+  --md-sys-color-on-error: #690005;
+  --md-sys-color-error-container: #93000a;
+  --md-sys-color-on-error-container: #ffdad6;
+  --md-sys-color-background: #131318;
+  --md-sys-color-on-background: #e4e1e9;
+  --md-sys-color-surface: #131318;
+  --md-sys-color-on-surface: #e4e1e9;
+  --md-sys-color-surface-variant: #46464f;
+  --md-sys-color-on-surface-variant: #c8c5d0;
+  --md-sys-color-surface-dim: #131318;
+  --md-sys-color-surface-bright: #39383f;
+  --md-sys-color-surface-container-lowest: #0e0e13;
+  --md-sys-color-surface-container-low: #1b1b21;
+  --md-sys-color-surface-container: #1f1f25;
+  --md-sys-color-surface-container-high: #2a292f;
+  --md-sys-color-surface-container-highest: #35343a;
+  --md-sys-color-outline: #918f9a;
+  --md-sys-color-outline-variant: #46464f;
+  --md-sys-color-inverse-surface: #e4e1e9;
+  --md-sys-color-inverse-on-surface: #303036;
+  --md-sys-color-surface-tint: #c0c1ff;
+  --md-sys-color-shadow: #000000;
+  --md-sys-color-scrim: #000000;
 }
 
 @layer base {
@@ -239,19 +301,73 @@
   }
 
   body {
-    @apply bg-background text-foreground font-sans;
+    @apply bg-background text-on-surface font-sans text-body-medium antialiased;
+  }
+
+  ::selection {
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+  }
+}
+
+/*
+ * State layer: a translucent overlay in the content colour that shows on
+ * hover (8%), keyboard focus (10%) and press (10%), as Material specifies.
+ * Put it on anything clickable; it follows the element's corner radius.
+ */
+@utility state-layer {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms var(--ease-standard);
+  }
+  &:hover::before {
+    opacity: 0.08;
+  }
+  &:focus-visible::before,
+  &:active::before {
+    opacity: 0.1;
+  }
+  &:disabled::before,
+  &[aria-disabled="true"]::before,
+  &[data-disabled]::before {
+    opacity: 0;
+  }
+}
+
+/* Material focus indicator: 3px secondary outline, 2px offset */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 3px solid var(--md-sys-color-secondary);
+    outline-offset: 2px;
   }
 }
 
 @layer utilities {
+  /* Kept for older markup; now Material elevation level 1 */
   .soft-glow {
-    box-shadow: 0px 4px 20px rgba(0, 0, 0, 0.05);
+    box-shadow: var(--shadow-elevation-1);
   }
   .pattern-bg {
-    background-image: radial-gradient(#6063ee 0.5px, transparent 0.5px),
-                      radial-gradient(#6063ee 0.5px, transparent 0.5px);
+    background-image: radial-gradient(var(--md-sys-color-primary) 0.5px, transparent 0.5px),
+                      radial-gradient(var(--md-sys-color-primary) 0.5px, transparent 0.5px);
     background-size: 20px 20px;
     background-position: 0 0, 10px 10px;
     opacity: 0.05;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

@@ -13,6 +13,7 @@ import VenuesTab from '@/components/meetup/VenuesTab';
 import VoteTab from '@/components/meetup/VoteTab';
 import ChatTab from '@/components/meetup/ChatTab';
 import WinnerView from '@/components/meetup/WinnerView';
+import TopAppBar from '@/components/TopAppBar';
 
 export default function MeetupDetails() {
   const { id } = useParams();
@@ -55,45 +56,48 @@ export default function MeetupDetails() {
   ).length;
 
   const statusColor = (status: string) => {
-    if (status === 'Planning') return 'bg-surface-container text-on-surface-variant';
-    if (status === 'Voting') return 'bg-primary-container/10 text-primary';
-    return 'bg-tertiary-container/10 text-tertiary';
+    if (status === 'Planning') return 'bg-surface-container-highest text-on-surface-variant';
+    if (status === 'Voting') return 'bg-primary-container text-on-primary-container';
+    return 'bg-tertiary-container text-on-tertiary-container';
   };
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-10 bg-surface-container-lowest border-b border-surface-container shadow-[0px_4px_20px_rgba(0,0,0,0.05)] px-4 py-3">
-        <div className="flex items-center gap-3 mx-auto w-full max-w-lg md:max-w-3xl">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/dashboard')}>
-            <ArrowLeft className="w-5 h-5" />
+      <TopAppBar
+        leading={
+          <Button variant="ghost" size="icon" onClick={() => navigate('/dashboard')} aria-label="Back to my meetups">
+            <ArrowLeft />
           </Button>
-          <div className="flex-1 min-w-0">
-            <h1 className="font-semibold truncate">{meetup.name}</h1>
-          </div>
+        }
+        title={<h1 className="truncate">{meetup.name}</h1>}
+        trailing={
           <Badge variant="secondary" className={statusColor(meetup.status)}>
             {meetup.status}
           </Badge>
-        </div>
-      </header>
+        }
+      />
 
       <div className="mx-auto w-full max-w-lg md:max-w-3xl">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <div className="px-4 pt-3">
-            <TabsList className="grid w-full grid-cols-5 p-0.5">
-              <TabsTrigger value="overview" className="text-xs sm:text-sm px-1 sm:px-3">Overview</TabsTrigger>
-              <TabsTrigger value="preferences" className="text-xs sm:text-sm px-1 sm:px-3">Prefs</TabsTrigger>
-              <TabsTrigger value="venues" className="text-xs sm:text-sm px-1 sm:px-3">Venues</TabsTrigger>
-              <TabsTrigger value="vote" className="text-xs sm:text-sm px-1 sm:px-3">Vote</TabsTrigger>
-              <TabsTrigger value="chat" className="relative text-xs sm:text-sm px-1 sm:px-3">
+          <TabsList className="sticky top-16 z-[9] flex w-full bg-surface">
+            <TabsTrigger value="overview" className="px-1 sm:px-4">Overview</TabsTrigger>
+            <TabsTrigger value="preferences" className="px-1 sm:px-4">Prefs</TabsTrigger>
+            <TabsTrigger value="venues" className="px-1 sm:px-4">Venues</TabsTrigger>
+            <TabsTrigger value="vote" className="px-1 sm:px-4">Vote</TabsTrigger>
+            <TabsTrigger value="chat" className="px-1 sm:px-4">
+              <span className="relative">
                 Chat
                 {unreadChat > 0 && (
-                  <span className="absolute -top-1.5 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-medium flex items-center justify-center">
+                  <span
+                    className="absolute -top-1.5 left-full ml-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-label-small text-on-error"
+                    aria-label={`${unreadChat} unread`}
+                  >
                     {unreadChat > 9 ? '9+' : unreadChat}
                   </span>
                 )}
-              </TabsTrigger>
-            </TabsList>
-          </div>
+              </span>
+            </TabsTrigger>
+          </TabsList>
 
           <TabsContent value="overview" className="p-4">
             <OverviewTab meetup={meetup} userId={user.id} />

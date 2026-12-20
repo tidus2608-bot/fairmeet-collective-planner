@@ -46,11 +46,11 @@ export default function Login() {
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-8">
         <div className="text-center space-y-2">
-          <div className="mx-auto w-16 h-16 bg-primary rounded-2xl flex items-center justify-center">
-            <MapPin className="w-8 h-8 text-primary-foreground" />
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-large bg-primary-container">
+            <MapPin className="h-8 w-8 text-on-primary-container" />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">FairMeet</h1>
-          <p className="text-muted-foreground">Find the fairest meeting spot for everyone</p>
+          <h1 className="text-headline-large text-on-surface">FairMeet</h1>
+          <p className="text-body-large text-on-surface-variant">Find the fairest meeting spot for everyone</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -70,22 +70,22 @@ export default function Login() {
             </div>
             <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={isSignUp ? "At least 8 characters" : "••••••••"} required minLength={isSignUp ? 8 : 1} />
           </div>
-          <Button type="submit" className="w-full h-12" disabled={loading}>
-            {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading && <Loader2 className="animate-spin" />}
             {isSignUp ? 'Create Account' : 'Sign In'}
           </Button>
         </form>
 
-        <p className="text-center text-sm text-muted-foreground">
+        <p className="text-center text-body-medium text-on-surface-variant">
           {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
-          <button onClick={() => setIsSignUp(!isSignUp)} className="text-primary font-medium hover:underline">
+          <Button variant="text" className="-mx-1 h-auto px-1 py-0.5" onClick={() => setIsSignUp(!isSignUp)}>
             {isSignUp ? 'Sign in' : 'Sign up'}
-          </button>
+          </Button>
         </p>
 
-        <div className="rounded-lg border border-dashed p-4 text-center space-y-2">
-          <p className="text-sm text-muted-foreground">Just want a quick answer for your group?</p>
-          <Button variant="outline" className="w-full" onClick={() => navigate('/plan')}>
+        <div className="space-y-3 rounded-medium bg-surface-container-highest p-4 text-center">
+          <p className="text-body-medium text-on-surface-variant">Just want a quick answer for your group?</p>
+          <Button variant="tonal" className="w-full" onClick={() => navigate('/plan')}>
             Try a quick plan without an account
           </Button>
         </div>

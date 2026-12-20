@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Navigation, Check } from 'lucide-react';
+import { FilterChip } from '@/components/ui/chip';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -147,7 +148,7 @@ export default function PreferencesTab({ meetup, userId }: Props) {
     <div className="space-y-4">
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Starting Point</CardTitle>
+          <CardTitle className="text-title-medium">Starting Point</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <PlacesAutocomplete
@@ -166,7 +167,7 @@ export default function PreferencesTab({ meetup, userId }: Props) {
             <Navigation className="w-3.5 h-3.5" /> Use My Location
           </Button>
           <div>
-            <Label className="text-sm font-medium mb-1.5 block">Transport Mode</Label>
+            <Label className="text-body-medium font-medium mb-1.5 block">Transport Mode</Label>
             <Select
               value={myParticipant?.transport_mode || 'driving'}
               onValueChange={(v) => updateTransport.mutate({ meetupId: meetup.id, mode: v })}
@@ -187,35 +188,31 @@ export default function PreferencesTab({ meetup, userId }: Props) {
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Travel Preferences</CardTitle>
+          <CardTitle className="text-title-medium">Travel Preferences</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <Label className="text-sm font-medium">Max Travel Time</Label>
-              <span className="text-sm font-semibold text-primary">
+              <Label>Max Travel Time</Label>
+              <span className="text-body-medium font-medium text-primary">
                 {maxTravelTime === null ? 'Any' : `${maxTravelTime} min`}
               </span>
             </div>
             <div className="flex gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant={maxTravelTime === null ? 'default' : 'outline'}
-                className={cn('flex-1', maxTravelTime === null && 'pointer-events-none')}
+              <FilterChip
+                selected={maxTravelTime === null}
+                className={cn('flex-1 justify-center', maxTravelTime === null && 'pointer-events-none')}
                 onClick={() => setMaxTravelTime(null)}
               >
                 Not important
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={maxTravelTime !== null ? 'default' : 'outline'}
-                className="flex-1"
+              </FilterChip>
+              <FilterChip
+                selected={maxTravelTime !== null}
+                className="flex-1 justify-center"
                 onClick={() => setMaxTravelTime((v) => v ?? 30)}
               >
                 Set a limit
-              </Button>
+              </FilterChip>
             </div>
             {maxTravelTime !== null && (
               <>
@@ -226,7 +223,7 @@ export default function PreferencesTab({ meetup, userId }: Props) {
                   value={[maxTravelTime]}
                   onValueChange={([v]) => setMaxTravelTime(v)}
                 />
-                <div className="flex justify-between text-xs text-muted-foreground">
+                <div className="flex justify-between text-body-small text-muted-foreground">
                   <span>15 min</span>
                   <span>120 min</span>
                 </div>
@@ -236,8 +233,8 @@ export default function PreferencesTab({ meetup, userId }: Props) {
 
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <Label className="text-sm font-medium">Importance of Fairness</Label>
-              <span className="text-sm font-semibold text-primary">{fairnessLabel}</span>
+              <Label>Importance of Fairness</Label>
+              <span className="text-body-medium font-medium text-primary">{fairnessLabel}</span>
             </div>
             <Slider
               min={0}
@@ -246,7 +243,7 @@ export default function PreferencesTab({ meetup, userId }: Props) {
               value={[fairnessImportance]}
               onValueChange={([v]) => setFairnessImportance(v)}
             />
-            <div className="flex justify-between text-xs text-muted-foreground">
+            <div className="flex justify-between text-body-small text-muted-foreground">
               <span>Low</span>
               <span>High</span>
             </div>
@@ -256,92 +253,82 @@ export default function PreferencesTab({ meetup, userId }: Props) {
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Venue Preferences</CardTitle>
+          <CardTitle className="text-title-medium">Venue Preferences</CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="space-y-2">
-            <Label className="text-sm font-medium">What type?</Label>
+            <Label>What type?</Label>
             <div className="flex flex-wrap gap-2">
               {CATEGORIES.map((cat) => (
-                <Button
+                <FilterChip
                   key={cat}
-                  type="button"
-                  size="sm"
-                  variant={categories.includes(cat) ? 'default' : 'outline'}
+                  selected={categories.includes(cat)}
                   onClick={() => toggleCategory(cat)}
                 >
                   {cat}
-                </Button>
+                </FilterChip>
               ))}
             </div>
           </div>
 
           {showCuisineChips && (
             <div className="space-y-2">
-              <Label className="text-sm font-medium">Cuisine</Label>
+              <Label>Cuisine</Label>
               <div className="flex flex-wrap gap-2">
                 {categories.includes('Food') && FOOD_CUISINES.map((c) => (
-                  <Button
+                  <FilterChip
                     key={c}
-                    type="button"
-                    size="sm"
-                    variant={cuisine === c ? 'default' : 'outline'}
+                    selected={cuisine === c}
                     onClick={() => setCuisine((prev) => prev === c ? '' : c)}
                   >
                     {c}
-                  </Button>
+                  </FilterChip>
                 ))}
                 {categories.includes('Drinks') && DRINKS_SUBTYPES.map((c) => (
-                  <Button
+                  <FilterChip
                     key={c}
-                    type="button"
-                    size="sm"
-                    variant={cuisine === c ? 'default' : 'outline'}
+                    selected={cuisine === c}
                     onClick={() => setCuisine((prev) => prev === c ? '' : c)}
                   >
                     {c}
-                  </Button>
+                  </FilterChip>
                 ))}
               </div>
             </div>
           )}
 
           <div className="space-y-2">
-            <Label className="text-sm font-medium">Price</Label>
+            <Label>Price</Label>
             <div className="flex flex-wrap gap-2">
               {PRICE_LABELS.map((label, i) => (
-                <Button
+                <FilterChip
                   key={i}
-                  type="button"
-                  size="sm"
-                  variant={priceLevels.includes(i + 1) ? 'default' : 'outline'}
+                  selected={priceLevels.includes(i + 1)}
                   onClick={() => togglePrice(i + 1)}
                 >
                   {label}
-                </Button>
+                </FilterChip>
               ))}
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label className="text-sm font-medium">Min. Rating</Label>
+            <Label>Min. Rating</Label>
             <div className="flex flex-wrap gap-2">
               {RATING_OPTIONS.map(({ label, value }) => (
-                <Button
+                <FilterChip
                   key={value}
-                  type="button"
-                  size="sm"
-                  variant={minRating === value ? 'default' : 'outline'}
+                  selected={minRating === value}
                   onClick={() => setMinRating(value)}
                 >
                   {label}
-                </Button>
+                </FilterChip>
               ))}
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="keyword" className="text-sm font-medium">
+            <Label htmlFor="keyword" className="text-body-medium font-medium">
               Keyword
             </Label>
             <Input
@@ -358,7 +345,7 @@ export default function PreferencesTab({ meetup, userId }: Props) {
               checked={openNow}
               onCheckedChange={(v) => setOpenNow(!!v)}
             />
-            <Label htmlFor="open-now" className="text-sm font-medium cursor-pointer">
+            <Label htmlFor="open-now" className="cursor-pointer text-body-large text-on-surface">
               Open now only
             </Label>
           </div>
@@ -366,7 +353,8 @@ export default function PreferencesTab({ meetup, userId }: Props) {
       </Card>
 
       <Button
-        className="w-full gap-2 py-4 h-auto rounded-2xl font-semibold shadow-lg shadow-primary/20"
+        size="lg"
+        className="w-full"
         onClick={handleSubmit}
         disabled={isPending}
       >

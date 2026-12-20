@@ -27,7 +27,7 @@ function Row({ label, value, weight }: { label: string; value: string; weight?: 
 export default function VenueScore({ breakdown, estimated, missingPeople = 0 }: Props) {
   if (!breakdown) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-body-small text-muted-foreground">
         {missingPeople > 0
           ? `No FairMeet Score: ${missingPeople} ${missingPeople === 1 ? 'person has' : 'people have'} no travel time to this place yet.`
           : 'No travel times yet, so no FairMeet Score.'}
@@ -37,21 +37,21 @@ export default function VenueScore({ breakdown, estimated, missingPeople = 0 }: 
   const b = breakdown;
   const w = b.weights;
   return (
-    <div className="rounded-lg bg-muted/40 px-3 py-2 space-y-1.5">
+    <div className="space-y-1.5 rounded-medium bg-surface-container-highest px-3 py-2">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">FairMeet Score</span>
-        <span className="text-lg font-bold text-primary tabular-nums">
+        <span className="text-label-medium text-on-surface-variant">FairMeet Score</span>
+        <span className="text-title-large tabular-nums text-primary">
           {b.score.toFixed(1)}
-          <span className="text-xs font-normal text-muted-foreground"> / 100</span>
+          <span className="text-body-small font-normal text-muted-foreground"> / 100</span>
         </span>
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-body-small text-muted-foreground">
         Average {b.avgMinutes} min · longest {b.maxMinutes} min · gap {b.spreadMinutes} min
         {estimated ? ' · times are estimates' : ''}
       </p>
-      <details className="text-xs group">
-        <summary className="cursor-pointer select-none text-primary font-medium flex items-center gap-1 list-none">
-          <Info className="w-3 h-3" /> Why this venue?
+      <details className="text-body-small group">
+        <summary className="flex min-h-8 cursor-pointer list-none select-none items-center gap-1 rounded-small text-label-large text-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-secondary">
+          <Info className="h-4 w-4" /> Why this venue?
         </summary>
         <dl className="mt-2 space-y-0.5">
           <Row label="Travel fairness" value={`${b.fairness} / 100`} weight={pct(w.fairness)} />

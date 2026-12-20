@@ -33,8 +33,8 @@ export default function VoteTab({ meetup, userId }: Props) {
     return (
       <div className="text-center py-16 text-on-surface-variant">
         <MapPin className="w-10 h-10 mx-auto opacity-30 mb-3" />
-        <p className="text-lg font-medium">No venues in poll yet</p>
-        <p className="text-sm mt-1">The organizer can add venues from the Venues tab</p>
+        <p className="text-title-large text-on-surface">No venues in poll yet</p>
+        <p className="text-body-medium mt-1">The organizer can add venues from the Venues tab</p>
         {isOrganizer && meetup.status === 'Planning' && (meetup.venue_suggestions?.length || 0) > 0 && (
           <Button
             className="mt-4"
@@ -66,9 +66,9 @@ export default function VoteTab({ meetup, userId }: Props) {
       )}
 
       {/* Live Leaderboard */}
-      <Card className="border border-surface-container">
+      <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base text-on-surface">Live Leaderboard</CardTitle>
+          <CardTitle className="text-title-medium">Live Leaderboard</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {sortedByVotes.map((v, idx) => {
@@ -76,11 +76,11 @@ export default function VoteTab({ meetup, userId }: Props) {
             const pct = totalUpvotes > 0 ? (upvotes / totalUpvotes) * 100 : 0;
             return (
               <div key={v.id} className="space-y-1">
-                <div className="flex items-center justify-between text-sm">
+                <div className="flex items-center justify-between text-body-medium">
                   <span className="flex items-center gap-2 min-w-0">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs flex-shrink-0
+                    <div className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-label-large
                       ${idx === 0
-                        ? 'bg-tertiary-container text-on-tertiary'
+                        ? 'bg-tertiary-container text-on-tertiary-container'
                         : 'bg-primary-container text-on-primary-container'}`}>
                       {idx + 1}
                     </div>
@@ -90,9 +90,9 @@ export default function VoteTab({ meetup, userId }: Props) {
                     {upvotes} vote{upvotes !== 1 ? 's' : ''}
                   </span>
                 </div>
-                <div className="w-full bg-surface-container-high rounded-full h-2 overflow-hidden">
+                <div className={`h-1 w-full overflow-hidden rounded-full ${idx === 0 ? 'bg-tertiary-container' : 'bg-secondary-container'}`}>
                   <div
-                    className={`h-full rounded-full transition-all duration-500 ${idx === 0 ? 'bg-tertiary-container' : 'bg-primary-container'}`}
+                    className={`h-full rounded-full transition-all duration-500 ease-standard ${idx === 0 ? 'bg-tertiary' : 'bg-primary'}`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -114,12 +114,12 @@ export default function VoteTab({ meetup, userId }: Props) {
           return (
             <Card
               key={v.id}
-              className={`overflow-hidden border soft-glow transition-all active:scale-[0.98]
+              className={`overflow-hidden border-2
                 ${myVoteType === 'up'
-                  ? 'border-primary ring-2 ring-primary/20'
+                  ? 'border-primary'
                   : myVoteType === 'down'
-                    ? 'border-error-container ring-2 ring-error-container/20'
-                    : 'border-surface-container-high'}`}
+                    ? 'border-error'
+                    : 'border-transparent'}`}
             >
               <CardContent className="p-0">
                 {/* Image with overlay badges */}
@@ -137,13 +137,13 @@ export default function VoteTab({ meetup, userId }: Props) {
                     </div>
                   )}
                   {rating != null && (
-                    <div className="absolute top-3 left-3 bg-primary text-on-primary text-xs px-2 py-1 rounded-lg flex items-center gap-1 shadow-sm">
+                    <div className="absolute left-3 top-3 flex h-8 items-center gap-1 rounded-small bg-surface-container-low px-3 text-label-large text-on-surface shadow-elevation-2">
                       <Star className="w-3 h-3 fill-current" />
                       {rating.toFixed(1)}
                     </div>
                   )}
                   {worst != null && (
-                    <div className="absolute bottom-3 left-3 bg-white/90 backdrop-blur-sm text-on-surface text-xs px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
+                    <div className="absolute bottom-3 left-3 flex h-8 items-center gap-1.5 rounded-small bg-surface-container-low px-3 text-label-large text-on-surface shadow-elevation-2">
                       <Clock className="w-3 h-3 text-primary" />
                       Worst: {worst}m
                     </div>
@@ -153,9 +153,9 @@ export default function VoteTab({ meetup, userId }: Props) {
                 {/* Card body */}
                 <div className="p-4 space-y-3">
                   <div>
-                    <h4 className="font-semibold text-base text-on-surface truncate">{v.name}</h4>
+                    <h4 className="truncate text-title-medium text-on-surface">{v.name}</h4>
                     {v.address && (
-                      <p className="text-sm text-on-surface-variant truncate mt-0.5">{v.address}</p>
+                      <p className="text-body-medium text-on-surface-variant truncate mt-0.5">{v.address}</p>
                     )}
                   </div>
 
@@ -165,27 +165,31 @@ export default function VoteTab({ meetup, userId }: Props) {
                       <button
                         onClick={() => handleVote(v.id, 'up')}
                         disabled={voteVenue.isPending}
-                        className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors disabled:opacity-50
+                        aria-label={`Vote for ${v.name}`}
+                        aria-pressed={myVoteType === 'up'}
+                        className={`state-layer focus-ring flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 ease-standard disabled:text-on-surface/38
                           ${myVoteType === 'up'
-                            ? 'bg-primary-container text-on-primary-container'
-                            : 'bg-surface-container-high hover:bg-primary-container hover:text-on-primary-container'}`}
+                            ? 'bg-primary text-on-primary'
+                            : 'bg-surface-container-highest text-on-surface-variant'}`}
                       >
-                        <ThumbsUp className="w-4 h-4" />
+                        <ThumbsUp className="h-5 w-5" />
                       </button>
-                      <span className="text-sm font-medium text-on-surface-variant min-w-[1ch]">{upvotes}</span>
+                      <span className="text-body-medium font-medium text-on-surface-variant min-w-[1ch]">{upvotes}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => handleVote(v.id, 'down')}
                         disabled={voteVenue.isPending}
-                        className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors disabled:opacity-50
+                        aria-label={`Vote against ${v.name}`}
+                        aria-pressed={myVoteType === 'down'}
+                        className={`state-layer focus-ring flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 ease-standard disabled:text-on-surface/38
                           ${myVoteType === 'down'
-                            ? 'bg-error-container text-on-error-container'
-                            : 'bg-surface-container-high hover:bg-error-container hover:text-on-error-container'}`}
+                            ? 'bg-error text-on-error'
+                            : 'bg-surface-container-highest text-on-surface-variant'}`}
                       >
-                        <ThumbsDown className="w-4 h-4" />
+                        <ThumbsDown className="h-5 w-5" />
                       </button>
-                      <span className="text-sm font-medium text-on-surface-variant min-w-[1ch]">{downvotes}</span>
+                      <span className="text-body-medium font-medium text-on-surface-variant min-w-[1ch]">{downvotes}</span>
                     </div>
                     {isOrganizer && meetup.status === 'Voting' && (
                       <Button

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, X, Loader2, MapPin, Clock, Star, ExternalLink, Award, Users } from 'lucide-react';
+import { FilterChip } from '@/components/ui/chip';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -9,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import PlacesAutocomplete from '@/components/PlacesAutocomplete';
+import TopAppBar from '@/components/TopAppBar';
 import MeetupMap from '@/components/MeetupMap';
 import SortSelect from '@/components/SortSelect';
 import VenueScore from '@/components/VenueScore';
@@ -161,21 +163,24 @@ export default function SoloPlan() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-10 bg-surface-container-lowest border-b border-surface-container">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link to={user ? '/dashboard' : '/'} className="flex items-center gap-2 text-xl font-bold text-primary">
-            <MapPin className="w-5 h-5" /> FairMeet
+      <TopAppBar
+        innerClassName="max-w-3xl md:max-w-3xl"
+        title={
+          <Link to={user ? '/dashboard' : '/'} className="focus-ring inline-flex items-center gap-2 rounded-small text-primary">
+            <MapPin className="h-6 w-6" /> FairMeet
           </Link>
-          <Button variant="outline" size="sm" asChild>
+        }
+        trailing={
+          <Button variant="outline" asChild>
             <Link to={user ? '/dashboard' : '/'}>{user ? 'My meetups' : 'Sign in'}</Link>
           </Button>
-        </div>
-      </header>
+        }
+      />
 
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6">
         <section className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Quick plan</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="text-headline-medium text-on-surface">Quick plan</h1>
+          <p className="text-body-medium text-muted-foreground">
             Enter where everyone is starting from and how they travel. FairMeet finds places where nobody travels much
             longer than the others. No account needed, and nothing you enter is saved.
           </p>
@@ -224,7 +229,7 @@ export default function SoloPlan() {
                     </SelectContent>
                   </Select>
                 </div>
-                {p.location && <p className="text-xs text-muted-foreground truncate">✓ {p.address}</p>}
+                {p.location && <p className="text-body-small text-muted-foreground truncate">✓ {p.address}</p>}
               </CardContent>
             </Card>
           ))}
@@ -239,21 +244,20 @@ export default function SoloPlan() {
         </section>
 
         <section className="space-y-3" aria-label="What kind of place">
-          <Label className="text-sm">What kind of place?</Label>
+          <h2 className="text-title-medium text-on-surface">What kind of place?</h2>
           <div className="flex flex-wrap gap-2">
             {CATEGORIES.map((c) => (
-              <Button
+              <FilterChip
                 key={c}
-                size="sm"
-                variant={categories.includes(c) ? 'default' : 'outline'}
+                selected={categories.includes(c)}
                 aria-pressed={categories.includes(c)}
                 onClick={() => toggleCategory(c)}
               >
                 {c}
-              </Button>
+              </FilterChip>
             ))}
           </div>
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex min-h-12 cursor-pointer items-center gap-3 text-body-large">
             <Checkbox checked={openNow} onCheckedChange={(v) => setOpenNow(v === true)} />
             Only places open now
           </label>
@@ -268,15 +272,15 @@ export default function SoloPlan() {
           <section className="space-y-4" aria-label="Results">
             <MeetupMap participants={mapPeople} venues={mapVenues} midpoint={result.midpoint} fairZoneRadius={result.radius} />
             <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" variant={filter === null ? 'default' : 'outline'} onClick={() => setFilter(null)}>All</Button>
+              <FilterChip selected={filter === null} onClick={() => setFilter(null)}>All</FilterChip>
               {CATEGORIES.filter((c) => result.venues.some((v) => v.category === c)).map((c) => (
-                <Button key={c} size="sm" variant={filter === c ? 'default' : 'outline'} onClick={() => setFilter(c)}>{c}</Button>
+                <FilterChip key={c} selected={filter === c} onClick={() => setFilter(c)}>{c}</FilterChip>
               ))}
               <div className="ml-auto">
                 <SortSelect value={sortKey} onChange={setSortKey} showRating={scored.some((s) => s.rating)} />
               </div>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-body-small text-muted-foreground">
               {shown.length} place{shown.length === 1 ? '' : 's'}
               {estimated ? ' · travel times are estimates from distance' : ''}
             </p>
@@ -287,25 +291,25 @@ export default function SoloPlan() {
                 const times = v.travel_times ?? {};
                 const worst = Object.values(times).length ? Math.max(...Object.values(times)) : null;
                 return (
-                  <Card key={s.id} className={s.id === topId ? 'border-primary' : ''}>
+                  <Card key={s.id} variant={s.id === topId ? 'outlined' : 'elevated'} className={s.id === topId ? 'border-2 border-primary' : ''}>
                     <CardContent className="p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <h2 className="font-semibold">{v.name}</h2>
+                            <h2 className="text-title-medium">{v.name}</h2>
                             {s.id === topId && (
-                              <Badge className="text-[10px] gap-0.5"><Award className="w-3 h-3" /> Top pick</Badge>
+                              <Badge className="gap-0.5"><Award className="w-3 h-3" /> Top pick</Badge>
                             )}
                           </div>
                           <div className="flex items-center gap-2 mt-1 flex-wrap">
-                            <Badge variant="secondary" className="text-xs">{v.category}</Badge>
+                            <Badge variant="secondary">{v.category}</Badge>
                             {Number(v.rating) > 0 && (
-                              <span className="text-xs text-muted-foreground flex items-center gap-0.5">
+                              <span className="text-body-small text-muted-foreground flex items-center gap-0.5">
                                 <Star className="w-3 h-3 fill-amber-400 text-amber-400" /> {Number(v.rating).toFixed(1)}
                               </span>
                             )}
                             {v.opening_hours?.open_now != null && (
-                              <Badge variant={v.opening_hours.open_now ? 'default' : 'outline'} className="text-[10px]">
+                              <Badge variant={v.opening_hours.open_now ? 'default' : 'outline'}>
                                 {v.opening_hours.open_now ? 'Open now' : 'Closed'}
                               </Badge>
                             )}
@@ -321,11 +325,11 @@ export default function SoloPlan() {
                           }}
                         />
                       </div>
-                      {v.address && <p className="text-sm text-muted-foreground">{v.address}</p>}
+                      {v.address && <p className="text-body-medium text-muted-foreground">{v.address}</p>}
                       <VenueScore breakdown={s.breakdown} estimated={estimated} missingPeople={Math.max(0, s.missing)} />
                       <div className="flex flex-wrap gap-1.5">
                         {Object.entries(times).map(([pid, mins]) => (
-                          <Badge key={pid} variant={mins === worst ? 'default' : 'outline'} className="text-xs gap-1">
+                          <Badge key={pid} variant={mins === worst ? 'default' : 'outline'} className="gap-1">
                             <Clock className="w-3 h-3" /> {names[pid] ?? pid} {mins}m
                           </Badge>
                         ))}
@@ -334,7 +338,7 @@ export default function SoloPlan() {
                         href={`https://www.google.com/maps/search/?api=1&query=${v.location.lat},${v.location.lng}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                        className="inline-flex items-center gap-1 text-body-small text-primary hover:underline"
                       >
                         <ExternalLink className="w-3 h-3" /> Open in maps
                       </a>
@@ -344,9 +348,9 @@ export default function SoloPlan() {
               })}
             </div>
 
-            <Card className="bg-primary/5 border-primary/20">
+            <Card variant="filled" className="bg-secondary-container text-on-secondary-container">
               <CardContent className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-2 text-sm">
+                <div className="flex items-start gap-2 text-body-medium">
                   <Users className="w-4 h-4 mt-0.5 text-primary" />
                   <span>Want everyone to add their own location, vote and chat? Create a group meetup and share the invite link.</span>
                 </div>

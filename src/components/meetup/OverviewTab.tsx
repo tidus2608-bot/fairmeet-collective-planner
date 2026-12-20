@@ -90,15 +90,15 @@ export default function OverviewTab({ meetup, userId }: Props) {
       <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-base">Group Status</CardTitle>
+            <CardTitle className="text-title-medium">Group Status</CardTitle>
             <Badge
               variant="secondary"
               className={
                 meetup.status === 'Planning'
-                  ? 'bg-surface-container text-on-surface-variant'
+                  ? 'bg-surface-container-highest text-on-surface-variant'
                   : meetup.status === 'Voting'
-                    ? 'bg-primary-container/10 text-primary'
-                    : 'bg-tertiary-container/10 text-tertiary'
+                    ? 'bg-primary-container text-on-primary-container'
+                    : 'bg-tertiary-container text-on-tertiary-container'
               }
             >
               {meetup.status}
@@ -108,17 +108,17 @@ export default function OverviewTab({ meetup, userId }: Props) {
         <CardContent className="space-y-3">
           {/* Stat boxes: readiness + date */}
           <div className="grid grid-cols-2 gap-2">
-            <div className="bg-surface-container-low rounded-lg p-4 flex flex-col gap-1">
-              <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Readiness</span>
-              <span className="text-base font-bold text-primary">
+            <div className="flex flex-col gap-1 rounded-medium bg-surface-container-highest p-4">
+              <span className="text-label-medium text-on-surface-variant">Readiness</span>
+              <span className="text-title-medium text-primary">
                 {readyCount}/{total} Ready
               </span>
             </div>
-            <div className="bg-surface-container-low rounded-lg p-4 flex flex-col gap-1">
-              <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
+            <div className="flex flex-col gap-1 rounded-medium bg-surface-container-highest p-4">
+              <span className="text-label-medium text-on-surface-variant">
                 {meetup.scheduled_at ? 'Date' : 'Status'}
               </span>
-              <span className="text-base font-bold text-primary">
+              <span className="text-title-medium text-primary">
                 {meetup.scheduled_at
                   ? format(new Date(meetup.scheduled_at), 'MMM d, h:mm a')
                   : meetup.status}
@@ -127,7 +127,7 @@ export default function OverviewTab({ meetup, userId }: Props) {
           </div>
           {/* Group consensus progress */}
           <div className="space-y-1.5">
-            <div className="flex justify-between text-sm">
+            <div className="flex justify-between text-body-medium">
               <span className="text-on-surface-variant">Group consensus</span>
               <span className="font-medium text-primary">
                 {total > 0 ? Math.round((readyCount / total) * 100) : 0}%
@@ -170,12 +170,12 @@ export default function OverviewTab({ meetup, userId }: Props) {
       {isOrganizer && (
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Meetup Details</CardTitle>
+            <CardTitle className="text-title-medium">Meetup Details</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <Label htmlFor="meetup-name" className="text-sm font-medium mb-1.5 block">
+                <Label htmlFor="meetup-name" className="text-body-medium font-medium mb-1.5 block">
                   Name
                 </Label>
                 <Input
@@ -185,7 +185,7 @@ export default function OverviewTab({ meetup, userId }: Props) {
                 />
               </div>
               <div>
-                <Label htmlFor="meetup-when" className="text-sm font-medium mb-1.5 block">
+                <Label htmlFor="meetup-when" className="text-body-medium font-medium mb-1.5 block">
                   Date &amp; time
                 </Label>
                 <Input
@@ -211,11 +211,11 @@ export default function OverviewTab({ meetup, userId }: Props) {
       {/* Share Invite */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Share Invite</CardTitle>
+          <CardTitle className="text-title-medium">Share Invite</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-2">
-            <div className="flex-1 text-xs text-on-surface-variant bg-surface-container-low rounded-lg px-3 py-2 font-mono truncate">
+            <div className="flex h-10 flex-1 items-center truncate rounded-small bg-surface-container-highest px-3 font-mono text-body-small text-on-surface-variant">
               {inviteUrl}
             </div>
             <Button size="sm" variant="outline" className="gap-1.5 shrink-0" onClick={handleCopyInvite}>
@@ -223,7 +223,7 @@ export default function OverviewTab({ meetup, userId }: Props) {
             </Button>
           </div>
           <div className="flex justify-center">
-            <QRCodeSVG value={inviteUrl} size={140} className="rounded-lg" />
+            <QRCodeSVG value={inviteUrl} size={140} marginSize={2} className="rounded-medium bg-white" />
           </div>
         </CardContent>
       </Card>
@@ -232,8 +232,8 @@ export default function OverviewTab({ meetup, userId }: Props) {
       <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-base">Participants</CardTitle>
-            <span className="text-sm text-on-surface-variant">{total} invited</span>
+            <CardTitle className="text-title-medium">Participants</CardTitle>
+            <span className="text-body-medium text-on-surface-variant">{total} invited</span>
           </div>
         </CardHeader>
         <CardContent className="px-4 pb-4 pt-0">
@@ -247,11 +247,11 @@ export default function OverviewTab({ meetup, userId }: Props) {
                 <div key={p.id} className="flex items-center justify-between py-3">
                   <div className="flex items-center gap-3">
                     <Avatar className="w-10 h-10 shrink-0">
-                      <AvatarFallback className={`text-sm font-medium ${avatarBg}`}>{initials(p.user_name)}</AvatarFallback>
+                      <AvatarFallback className={`text-body-medium font-medium ${avatarBg}`}>{initials(p.user_name)}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold truncate text-on-surface">{p.user_name}</p>
-                      <p className="text-xs text-on-surface-variant">
+                      <p className="text-body-medium font-medium truncate text-on-surface">{p.user_name}</p>
+                      <p className="text-body-small text-on-surface-variant">
                         {ready ? 'Location set' : 'Pending location…'}
                       </p>
                     </div>
@@ -270,14 +270,14 @@ export default function OverviewTab({ meetup, userId }: Props) {
 
       {/* Confirmed venue */}
       {meetup.status === 'Confirmed' && meetup.final_venue && (
-        <Card className="border-tertiary-container/30 bg-tertiary-container/10">
+        <Card variant="filled" className="bg-tertiary-container text-on-tertiary-container">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base text-tertiary">Confirmed Venue</CardTitle>
+            <CardTitle className="text-title-medium text-on-tertiary-container">Confirmed Venue</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            <p className="font-semibold text-on-surface">{meetup.final_venue.name}</p>
-            <p className="text-sm text-on-surface-variant">{meetup.final_venue.address}</p>
-            <Button variant="outline" size="sm" className="gap-2" asChild>
+            <p className="text-title-medium">{meetup.final_venue.name}</p>
+            <p className="text-body-medium opacity-80">{meetup.final_venue.address}</p>
+            <Button variant="elevated" size="sm" className="gap-2" asChild>
               <a
                 href={`https://www.google.com/maps/dir/?api=1&destination=${meetup.final_venue.location?.lat},${meetup.final_venue.location?.lng}`}
                 target="_blank"

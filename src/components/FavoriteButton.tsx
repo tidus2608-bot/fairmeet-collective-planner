@@ -34,14 +34,14 @@ export default function FavoriteButton({ place }: { place: NewFavorite }) {
     <Button
       variant="ghost"
       size="icon"
-      className="h-7 w-7 shrink-0"
+      className="shrink-0 [&_svg]:size-5"
       onClick={toggle}
       disabled={busy}
       aria-pressed={!!saved}
       aria-label={saved ? `Remove ${place.name} from saved places` : `Save ${place.name}`}
       title={saved ? 'Saved — tap to remove' : 'Save this place'}
     >
-      <Heart className={`w-3.5 h-3.5 ${saved ? 'fill-rose-500 text-rose-500' : 'text-muted-foreground'}`} />
+      <Heart className={`w-3.5 h-3.5 ${saved ? 'fill-rose-500 text-rose-500' : 'text-on-surface-variant'}`} />
     </Button>
   );
 }

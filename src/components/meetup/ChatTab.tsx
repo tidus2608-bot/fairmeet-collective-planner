@@ -199,7 +199,7 @@ export default function ChatTab({ meetup, userId }: Props) {
         <div className="flex-1 overflow-y-auto space-y-1 pb-4">
           {items.length === 0 && (
             <div className="text-center py-16 text-on-surface-variant">
-              <p className="text-sm">No messages yet. Say hello! 👋</p>
+              <p className="text-body-large">No messages yet. Say hello! 👋</p>
             </div>
           )}
           {items.map((item, i) => {
@@ -216,7 +216,7 @@ export default function ChatTab({ meetup, userId }: Props) {
               <div key={item.id}>
                 {showDay && (
                   <div className="flex items-center justify-center my-3">
-                    <span className="text-[11px] text-on-surface-variant bg-surface-container px-3 py-1 rounded-full uppercase tracking-wide">
+                    <span className="rounded-full bg-surface-container px-3 py-1 text-label-small text-on-surface-variant">
                       {dayLabel(date)}
                     </span>
                   </div>
@@ -229,7 +229,7 @@ export default function ChatTab({ meetup, userId }: Props) {
                       {startGroup && (
                         <Avatar className="w-7 h-7">
                           <AvatarImage src={participant?.avatar_url || undefined} />
-                          <AvatarFallback className="text-[10px]">
+                          <AvatarFallback className="text-label-small">
                             {initials(item.authorName)}
                           </AvatarFallback>
                         </Avatar>
@@ -243,15 +243,15 @@ export default function ChatTab({ meetup, userId }: Props) {
                       className={`px-4 py-2.5 ${
                         isMe
                           ? `bg-primary-container text-on-primary-container rounded-[16px_16px_4px_16px] ${sending ? 'opacity-70' : ''} ${failed ? 'ring-1 ring-destructive' : ''}`
-                          : 'bg-[#F1F5F9] text-on-surface-variant rounded-[16px_16px_16px_4px]'
+                          : 'bg-surface-container-high text-on-surface rounded-[16px_16px_16px_4px]'
                       }`}
                     >
                       {!isMe && startGroup && (
-                        <p className="text-xs font-medium mb-0.5 opacity-70">{item.authorName}</p>
+                        <p className="mb-0.5 text-label-medium text-on-surface-variant">{item.authorName}</p>
                       )}
-                      <p className="text-sm whitespace-pre-wrap break-words">{item.content}</p>
+                      <p className="whitespace-pre-wrap break-words text-body-large">{item.content}</p>
                       <p
-                        className={`text-[10px] mt-1 flex items-center gap-1 ${isMe ? 'text-on-primary-container/60' : 'text-on-surface-variant/60'}`}
+                        className={`mt-1 flex items-center gap-1 text-label-small ${isMe ? 'text-on-primary-container/60' : 'text-on-surface-variant/60'}`}
                       >
                         {sending ? 'Sending…' : timeLabel(item.createdAt)}
                         {failed && <AlertCircle className="w-3 h-3 text-destructive" />}
@@ -262,7 +262,7 @@ export default function ChatTab({ meetup, userId }: Props) {
                         <button
                           type="button"
                           onClick={() => doSend(item.content, item.id)}
-                          className="text-[11px] text-primary flex items-center gap-0.5 hover:underline"
+                          className="flex items-center gap-0.5 text-label-medium text-primary hover:underline"
                         >
                           <RotateCw className="w-3 h-3" /> Retry
                         </button>
@@ -271,7 +271,7 @@ export default function ChatTab({ meetup, userId }: Props) {
                           onClick={() =>
                             setPending((p) => p.filter((m) => m.tempId !== item.id))
                           }
-                          className="text-[11px] text-muted-foreground flex items-center gap-0.5 hover:underline"
+                          className="flex items-center gap-0.5 text-label-medium text-on-surface-variant hover:underline"
                         >
                           <X className="w-3 h-3" /> Discard
                         </button>
@@ -297,15 +297,15 @@ export default function ChatTab({ meetup, userId }: Props) {
         </div>
 
         {typingNames.length > 0 && (
-          <p className="text-xs text-muted-foreground px-1 pb-1">
+          <p className="text-body-small text-muted-foreground px-1 pb-1">
             {typingNames.length === 1
               ? `${typingNames[0]} is typing…`
               : `${typingNames.length} people are typing…`}
           </p>
         )}
 
-        <div className="pt-2 border-t border-surface-container">
-          <div className="flex gap-2">
+        <div className="border-t border-outline-variant pt-2">
+          <div className="flex items-center gap-2">
             <input
               value={message}
               onChange={(e) => {
@@ -314,20 +314,23 @@ export default function ChatTab({ meetup, userId }: Props) {
               }}
               placeholder="Type a message..."
               onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
-              className="flex-1 bg-[#F1F5F9] border-none rounded-2xl py-3 px-4 text-sm focus:ring-2 focus:ring-primary focus:bg-surface-container-lowest outline-none transition-all placeholder:text-on-surface-variant/50"
+              aria-label="Message"
+              className="h-12 flex-1 rounded-full border-none bg-surface-container-high px-5 text-body-large text-on-surface caret-primary outline-none transition-shadow duration-150 ease-standard placeholder:text-on-surface-variant focus-visible:shadow-[inset_0_0_0_2px_var(--md-sys-color-primary)]"
               aria-invalid={overLimit}
             />
-            <button
+            <Button
+              size="icon"
               onClick={handleSend}
               disabled={!message.trim() || overLimit}
-              className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-md active:scale-95 transition-all disabled:opacity-50 shrink-0"
+              aria-label="Send message"
+              className="h-12 w-12"
             >
-              <Send className="w-4 h-4" />
-            </button>
+              <Send />
+            </Button>
           </div>
           {message.length > MAX_LEN - 200 && (
             <p
-              className={`text-[11px] mt-1 text-right ${overLimit ? 'text-destructive' : 'text-on-surface-variant'}`}
+              className={`text-label-small mt-1 text-right ${overLimit ? 'text-destructive' : 'text-on-surface-variant'}`}
             >
               {message.length}/{MAX_LEN}
             </p>
@@ -339,59 +342,59 @@ export default function ChatTab({ meetup, userId }: Props) {
       <div className="hidden md:flex flex-col w-56 shrink-0 gap-3">
         <Card>
           <CardHeader className="pb-2 pt-4 px-4">
-            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <CardTitle className="text-title-small text-on-surface-variant">
               Meetup Summary
             </CardTitle>
           </CardHeader>
           <CardContent className="px-4 pb-4 space-y-4">
             {topVenue ? (
               <div className="space-y-1">
-                <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">
+                <p className="text-label-small text-muted-foreground font-medium">
                   Top Voted Venue
                 </p>
-                <p className="text-sm font-semibold leading-snug">{topVenue.name}</p>
-                <p className="text-xs text-muted-foreground flex items-start gap-1">
+                <p className="text-body-medium font-medium leading-snug">{topVenue.name}</p>
+                <p className="text-body-small text-muted-foreground flex items-start gap-1">
                   <MapPin className="w-3 h-3 mt-0.5 flex-shrink-0" />
                   <span className="line-clamp-2">{topVenue.address}</span>
                 </p>
               </div>
             ) : (
               <div>
-                <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-1">
+                <p className="text-label-small text-muted-foreground font-medium mb-1">
                   Top Voted Venue
                 </p>
-                <p className="text-xs text-muted-foreground">No venues in poll yet</p>
+                <p className="text-body-small text-muted-foreground">No venues in poll yet</p>
               </div>
             )}
 
             <div className="space-y-1">
-              <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">
+              <p className="text-label-small text-muted-foreground font-medium">
                 Date
               </p>
               {meetup.scheduled_at ? (
-                <p className="text-xs font-medium flex items-center gap-1">
+                <p className="text-body-small font-medium flex items-center gap-1">
                   <CalendarClock className="w-3 h-3 text-muted-foreground" />
                   {format(new Date(meetup.scheduled_at), 'MMM d · h:mm a')}
                 </p>
               ) : (
-                <p className="text-xs text-muted-foreground">Not set yet</p>
+                <p className="text-body-small text-muted-foreground">Not set yet</p>
               )}
             </div>
 
             <div className="space-y-2">
-              <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">
+              <p className="text-label-small text-muted-foreground font-medium">
                 Attendees ({participants.length})
               </p>
               <div className="flex flex-wrap gap-1">
                 {participants.slice(0, 8).map((p) => (
                   <Avatar key={p.id} className="w-6 h-6">
-                    <AvatarFallback className="text-[9px] bg-primary/10 text-primary">
+                    <AvatarFallback className="text-label-small bg-primary/10 text-primary">
                       {p.user_name[0].toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
                 ))}
                 {participants.length > 8 && (
-                  <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center text-[9px] text-muted-foreground font-medium">
+                  <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center text-label-small text-muted-foreground font-medium">
                     +{participants.length - 8}
                   </div>
                 )}

@@ -113,10 +113,10 @@ export default function PlacesAutocomplete({ onSelect, onEdit, placeholder = 'Se
         aria-autocomplete="list"
       />
       {open && (suggestions.length > 0 || searching || failed) && (
-        <ul role="listbox" className="absolute z-50 mt-1 w-full max-h-64 overflow-auto rounded-md border bg-popover text-popover-foreground shadow-md">
-          {searching && suggestions.length === 0 && <li className="px-3 py-2 text-sm text-muted-foreground">Searching…</li>}
+        <ul role="listbox" className="absolute z-50 mt-1 w-full max-h-72 overflow-auto rounded-extra-small bg-surface-container py-2 text-on-surface shadow-elevation-2">
+          {searching && suggestions.length === 0 && <li className="px-3 py-3 text-body-large text-on-surface-variant">Searching…</li>}
           {failed && !searching && (
-            <li className="px-3 py-2 text-sm text-destructive" role="alert">
+            <li className="px-3 py-3 text-body-medium text-error" role="alert">
               Address search isn't responding. Type another letter or try again in a moment.
             </li>
           )}
@@ -124,7 +124,7 @@ export default function PlacesAutocomplete({ onSelect, onEdit, placeholder = 'Se
             <li key={`${s.lat},${s.lng},${i}`} role="option" aria-selected={false}>
               <button
                 type="button"
-                className="w-full text-left px-3 py-2 text-sm hover:bg-accent focus:bg-accent focus:outline-none"
+                className="state-layer flex min-h-12 w-full items-center px-3 py-2 text-left text-body-large focus-visible:outline-none"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(s)}
               >
@@ -132,7 +132,7 @@ export default function PlacesAutocomplete({ onSelect, onEdit, placeholder = 'Se
               </button>
             </li>
           ))}
-          <li className="px-3 py-1 text-[10px] text-muted-foreground border-t">Search by Photon · © OpenStreetMap contributors</li>
+          <li className="mt-2 border-t border-outline-variant px-3 pt-2 text-label-small text-on-surface-variant">Search by Photon · © OpenStreetMap contributors</li>
         </ul>
       )}
     </div>

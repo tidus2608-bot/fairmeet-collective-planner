@@ -12,13 +12,13 @@ export default function SavedPlaces() {
 
   return (
     <section className="space-y-3 pt-4" aria-label="Saved places">
-      <h2 className="text-base font-semibold flex items-center gap-2">
-        <Heart className="w-4 h-4 text-rose-500" /> Saved places
+      <h2 className="flex items-center gap-2 text-title-medium text-on-surface">
+        <Heart className="h-5 w-5 text-rose-500" /> Saved places
       </h2>
       {isLoading ? (
         <Loader2 className="w-5 h-5 animate-spin" />
       ) : !favorites?.length ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body-medium text-muted-foreground">
           Tap the heart on any venue to save it here for next time.
         </p>
       ) : (
@@ -27,24 +27,24 @@ export default function SavedPlaces() {
             <Card key={f.id}>
               <CardContent className="p-3 flex items-start justify-between gap-2">
                 <div className="min-w-0 space-y-1">
-                  <p className="font-medium truncate">{f.name}</p>
+                  <p className="truncate text-title-small">{f.name}</p>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <Badge variant="secondary" className="text-xs">{f.category}</Badge>
+                    <Badge variant="secondary">{f.category}</Badge>
                     <a
                       href={`https://www.google.com/maps/search/?api=1&query=${f.location.lat},${f.location.lng}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                      className="inline-flex items-center gap-1 text-body-small text-primary hover:underline"
                     >
                       <ExternalLink className="w-3 h-3" /> Open in maps
                     </a>
                   </div>
-                  {f.address && <p className="text-xs text-muted-foreground truncate">{f.address}</p>}
+                  {f.address && <p className="text-body-small text-muted-foreground truncate">{f.address}</p>}
                 </div>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
+                  className="shrink-0 hover:text-error [&_svg]:size-5"
                   aria-label={`Remove ${f.name} from saved places`}
                   disabled={remove.isPending}
                   onClick={() =>
