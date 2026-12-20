@@ -126,15 +126,17 @@ export default function SoloPlan() {
       venue: v,
       name: v.name,
       rating: Number(v.rating) || null,
+      missing: searchedPeople.length - Object.keys(v.travel_times ?? {}).length,
       breakdown: fairMeetScore({
         travelTimes: v.travel_times ? Object.values(v.travel_times) : [],
+        expectedPeople: searchedPeople.length,
         rating: Number(v.rating),
         location: v.location,
         centre: result.midpoint,
         radiusMetres: result.radius,
       }),
     }));
-  }, [result]);
+  }, [result, searchedPeople.length]);
   const topId = sortScored(scored, 'score').find((s) => s.breakdown)?.id;
   const shown = sortScored(scored, sortKey).filter((s) => !filter || s.venue.category === filter);
   const estimated = result ? result.travel_time_source !== 'openrouteservice' && result.source === 'openstreetmap' : false;
@@ -207,6 +209,9 @@ export default function SoloPlan() {
                     placeholder="Starting location"
                     defaultValue={p.address}
                     onSelect={(place) => update(p.key, { location: { lat: place.lat, lng: place.lng }, address: place.address })}
+                    // Editing the text after picking a place drops the old pick,
+                    // so a search never uses a place that no longer matches the box.
+                    onEdit={() => p.location && update(p.key, { location: null, address: '' })}
                   />
                   <Select value={p.mode} onValueChange={(v) => update(p.key, { mode: v as TransportMode })}>
                     <SelectTrigger aria-label={`How ${label(p, i)} travels`}>
@@ -317,7 +322,7 @@ export default function SoloPlan() {
                         />
                       </div>
                       {v.address && <p className="text-sm text-muted-foreground">{v.address}</p>}
-                      <VenueScore breakdown={s.breakdown} estimated={estimated} />
+                      <VenueScore breakdown={s.breakdown} estimated={estimated} missingPeople={Math.max(0, s.missing)} />
                       <div className="flex flex-wrap gap-1.5">
                         {Object.entries(times).map(([pid, mins]) => (
                           <Badge key={pid} variant={mins === worst ? 'default' : 'outline'} className="text-xs gap-1">

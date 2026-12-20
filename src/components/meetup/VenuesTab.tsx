@@ -58,8 +58,12 @@ export default function VenuesTab({ meetup, userId }: Props) {
         venue: v,
         name: v.name,
         rating: Number(v.rating) || null,
+        missing: locatedParticipants.filter((p) => v.travel_times?.[p.user_id] == null).length,
         breakdown: fairMeetScore({
-          travelTimes: v.travel_times ? Object.values(v.travel_times) : [],
+          travelTimes: locatedParticipants
+            .map((p) => v.travel_times?.[p.user_id])
+            .filter((t): t is number => t != null),
+          expectedPeople: locatedParticipants.length,
           rating: Number(v.rating),
           location: v.location,
           centre: midpoint,
@@ -68,9 +72,10 @@ export default function VenuesTab({ meetup, userId }: Props) {
       })),
     // midpoint is rebuilt each render; its coordinates are what matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [venues, midpoint?.lat, midpoint?.lng, searchRadius],
+    [venues, locatedParticipants.map((p) => p.user_id).join(','), midpoint?.lat, midpoint?.lng, searchRadius],
   );
   const breakdownById = new Map(scored.map((s) => [s.venue.id, s.breakdown]));
+  const missingById = new Map(scored.map((s) => [s.venue.id, s.missing]));
   const topId = sortScored(scored, 'score').find((s) => s.breakdown)?.venue.id;
   const sortedVenues = sortScored(scored, sortKey).map((s) => s.venue);
   const anyRated = scored.some((s) => s.rating);
@@ -292,7 +297,7 @@ export default function VenuesTab({ meetup, userId }: Props) {
                     </div>
                   )}
 
-                  <VenueScore breakdown={breakdown} />
+                  <VenueScore breakdown={breakdown} missingPeople={missingById.get(v.id) ?? 0} />
 
                   {v.travel_times && Object.keys(v.travel_times).length > 0 && (
                     <div className="flex flex-wrap gap-1.5">

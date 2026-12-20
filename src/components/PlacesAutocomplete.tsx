@@ -3,6 +3,8 @@ import { Input } from '@/components/ui/input';
 
 interface PlacesAutocompleteProps {
   onSelect: (place: { lat: number; lng: number; address: string }) => void;
+  // Called when the text is changed after a place was picked.
+  onEdit?: () => void;
   placeholder?: string;
   defaultValue?: string;
 }
@@ -28,7 +30,7 @@ function labelOf(p: Record<string, string | undefined>): string {
   return [...new Set(parts.filter(Boolean))].join(', ');
 }
 
-export default function PlacesAutocomplete({ onSelect, placeholder = 'Search for a location...', defaultValue = '' }: PlacesAutocompleteProps) {
+export default function PlacesAutocomplete({ onSelect, onEdit, placeholder = 'Search for a location...', defaultValue = '' }: PlacesAutocompleteProps) {
   const [value, setValue] = useState(defaultValue);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
@@ -97,7 +99,10 @@ export default function PlacesAutocomplete({ onSelect, placeholder = 'Search for
     <div className="relative w-full">
       <Input
         value={value}
-        onChange={(e) => setValue(e.target.value)}
+        onChange={(e) => {
+          setValue(e.target.value);
+          onEdit?.();
+        }}
         onFocus={() => suggestions.length && setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         placeholder={placeholder}
