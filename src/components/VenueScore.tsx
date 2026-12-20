@@ -3,6 +3,8 @@ import type { ScoreBreakdown } from '@/lib/score';
 
 interface Props {
   breakdown: ScoreBreakdown | null;
+  // People with no travel time to this venue, when known.
+  missingPeople?: number;
   // Shown when travel times are rough estimates rather than real routes.
   estimated?: boolean;
 }
@@ -22,9 +24,15 @@ function Row({ label, value, weight }: { label: string; value: string; weight?: 
 }
 
 // The FairMeet Score (0-100) with a "Why this venue?" breakdown.
-export default function VenueScore({ breakdown, estimated }: Props) {
+export default function VenueScore({ breakdown, estimated, missingPeople = 0 }: Props) {
   if (!breakdown) {
-    return <p className="text-xs text-muted-foreground">No travel times yet, so no FairMeet Score.</p>;
+    return (
+      <p className="text-xs text-muted-foreground">
+        {missingPeople > 0
+          ? `No FairMeet Score: ${missingPeople} ${missingPeople === 1 ? 'person has' : 'people have'} no travel time to this place yet.`
+          : 'No travel times yet, so no FairMeet Score.'}
+      </p>
+    );
   }
   const b = breakdown;
   const w = b.weights;

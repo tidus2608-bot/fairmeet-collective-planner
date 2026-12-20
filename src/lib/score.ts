@@ -24,6 +24,9 @@ export interface LatLng {
 
 export interface ScoreInput {
   travelTimes: number[]; // minutes, one per person
+  // How many people the venue should have times for. When some are missing
+  // (a route couldn't be worked out), there is no fair group score.
+  expectedPeople?: number;
   rating?: number | null; // 0-5, 0 or null = unknown
   location?: LatLng | null;
   centre?: LatLng | null;
@@ -57,10 +60,12 @@ export function distanceMetres(a: LatLng, b: LatLng): number {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-// Returns null when there are no travel times to score.
+// Returns null when there are no travel times to score, or when someone's
+// time is missing, because scoring part of the group would look fairer than it is.
 export function fairMeetScore(input: ScoreInput): ScoreBreakdown | null {
   const times = input.travelTimes.filter((t) => Number.isFinite(t) && t >= 0);
   if (times.length === 0) return null;
+  if (input.expectedPeople != null && times.length < input.expectedPeople) return null;
   const maxT = Math.max(...times);
   const minT = Math.min(...times);
   const avgT = times.reduce((s, v) => s + v, 0) / times.length;

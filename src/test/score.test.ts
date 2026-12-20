@@ -76,3 +76,13 @@ describe('sortScored', () => {
     expect(sortScored(items, 'name').map((i) => i.name)).toEqual(['A', 'B', 'C', 'D']);
   });
 });
+
+describe('fairMeetScore with missing people', () => {
+  it('gives no score when someone has no travel time', () => {
+    expect(fairMeetScore({ travelTimes: [12], expectedPeople: 3 })).toBeNull();
+  });
+
+  it('scores normally when everyone has a time', () => {
+    expect(fairMeetScore({ travelTimes: [10, 10, 10], expectedPeople: 3 })?.fairness).toBe(100);
+  });
+});
