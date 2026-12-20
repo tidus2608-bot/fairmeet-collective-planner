@@ -34,7 +34,8 @@ export default function MessageReactions({ messageId, meetupId, userId, reaction
             key={emoji}
             type="button"
             onClick={() => handle(emoji)}
-            className={`text-xs rounded-full border px-1.5 py-0.5 leading-none transition-colors ${mine ? 'bg-primary/10 border-primary/40' : 'bg-muted border-transparent hover:border-border'}`}
+            aria-pressed={mine}
+            className={`state-layer focus-ring inline-flex h-6 items-center gap-1 rounded-small border px-2 text-label-medium transition-colors ${mine ? 'border-transparent bg-secondary-container text-on-secondary-container' : 'border-outline-variant text-on-surface-variant'}`}
           >
             {emoji} {rs.length}
           </button>
@@ -42,14 +43,15 @@ export default function MessageReactions({ messageId, meetupId, userId, reaction
       })}
       <Popover>
         <PopoverTrigger asChild>
-          <button type="button" className="text-muted-foreground hover:text-foreground" aria-label="Add reaction">
-            <SmilePlus className="w-3.5 h-3.5" />
+          <button type="button" className="state-layer focus-ring inline-flex h-6 w-6 items-center justify-center rounded-full text-on-surface-variant" aria-label="Add reaction">
+            <SmilePlus className="h-4 w-4" />
           </button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-1.5" align={align}>
+        <PopoverContent className="w-auto rounded-full p-1" align={align}>
           <div className="flex gap-1">
             {EMOJIS.map((e) => (
-              <button key={e} type="button" onClick={() => handle(e)} className="text-lg leading-none hover:scale-125 transition-transform">
+              <button key={e} type="button" onClick={() => handle(e)} aria-label={`React with ${e}`}
+                className="state-layer focus-ring inline-flex h-10 w-10 items-center justify-center rounded-full text-[1.25rem] leading-none">
                 {e}
               </button>
             ))}

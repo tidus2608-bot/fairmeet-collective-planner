@@ -55,6 +55,30 @@ had been paused):
   email provider). Signed-in users can change their password in Settings.
 - Data from the old Supabase project.
 
+## Design system (Material Design 3)
+Since December 2026 the UI follows Material Design 3 (m3.material.io). Radix
+(shadcn/ui) still provides behaviour and accessibility; only the styling is
+Material. `@material/web` was not used because its maintainers put it in
+maintenance mode (GitHub discussion material-components/material-web#5642).
+- Tokens live in `src/index.css` as `--md-sys-*` custom properties: colour
+  roles (light and dark, generated with @material/material-color-utilities
+  from seed #494bd6 and tertiary #006c49), the type scale (`text-title-large`,
+  `text-body-medium`, `text-label-large`...), shape (`rounded-extra-small` 4px
+  to `rounded-extra-large` 28px), elevation (`shadow-elevation-1`..`5`) and
+  motion (`ease-standard`). Regenerate colours rather than hand-editing them.
+- Old shadcn names (`bg-background`, `text-muted-foreground`, `bg-accent`,
+  `border-input`...) are aliases of Material roles; prefer the Material names.
+- `state-layer` adds Material's hover/focus/press overlay; `focus-ring` adds
+  the 3px secondary focus outline. Use both on custom clickable elements.
+- `src/lib/utils.ts` teaches tailwind-merge the Material utilities; add new
+  ones there or `cn()` may drop them.
+- Components: `Button` variants default (filled), tonal, elevated, outline,
+  text, ghost (neutral icon button), destructive; `Card` variants elevated
+  (default), filled, outlined; `FilterChip` (`ui/chip.tsx`) for on/off
+  choices; `TopAppBar` for page headers; inputs and selects are outlined text
+  fields (56px).
+- Font: Roboto from Google Fonts. Icons: lucide-react.
+
 ## Working conventions
 - Feature branch + PR into `main`; CI (`verify`) must pass: lint, type-check
   (app + worker), test, build.

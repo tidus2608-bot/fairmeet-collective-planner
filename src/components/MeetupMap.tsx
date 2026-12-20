@@ -38,7 +38,7 @@ export default function MeetupMap({ participants, venues, midpoint, fairZoneRadi
       center={[center.lat, center.lng]}
       zoom={13}
       scrollWheelZoom={false}
-      className="w-full h-64 sm:h-72 lg:h-80 rounded-lg overflow-hidden z-0"
+      className="w-full h-64 sm:h-72 lg:h-80 rounded-medium overflow-hidden z-0"
     >
       <TileLayer url={TILE_URL} attribution={ATTRIBUTION} maxZoom={19} />
       <Recenter center={center} />
@@ -47,7 +47,7 @@ export default function MeetupMap({ participants, venues, midpoint, fairZoneRadi
         <Circle
           center={[midpoint.lat, midpoint.lng]}
           radius={fairZoneRadius}
-          pathOptions={{ color: '#4f46e5', weight: 2, opacity: 0.3, fillColor: '#4f46e5', fillOpacity: 0.1 }}
+          pathOptions={{ color: '#494bd6', weight: 2, opacity: 0.3, fillColor: '#494bd6', fillOpacity: 0.1 }}
         />
       )}
 
@@ -59,7 +59,7 @@ export default function MeetupMap({ participants, venues, midpoint, fairZoneRadi
           pathOptions={{ color: '#ffffff', weight: 2, fillColor: '#2563eb', fillOpacity: 1 }}
         >
           <Popup>
-            <div className="text-sm font-medium">{p.userName}<br /><span className="text-xs opacity-70">{p.address}</span></div>
+            <div className="text-body-medium font-medium">{p.userName}<br /><span className="text-body-small opacity-70">{p.address}</span></div>
           </Popup>
         </CircleMarker>
       ))}
@@ -72,9 +72,9 @@ export default function MeetupMap({ participants, venues, midpoint, fairZoneRadi
           pathOptions={{ color: '#ffffff', weight: 2, fillColor: '#dc2626', fillOpacity: 1 }}
         >
           <Popup>
-            <div className="text-sm">
+            <div className="text-body-medium">
               <strong>{v.name}</strong><br />{v.category}{v.rating ? ` · ⭐ ${v.rating}` : ''}<br />
-              <span className="text-xs">{v.address}</span>
+              <span className="text-body-small">{v.address}</span>
             </div>
           </Popup>
         </CircleMarker>

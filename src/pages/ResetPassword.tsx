@@ -30,11 +30,11 @@ export default function ResetPassword() {
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-8">
         <div className="text-center space-y-2">
-          <div className="mx-auto w-16 h-16 bg-primary rounded-2xl flex items-center justify-center">
-            <MapPin className="w-8 h-8 text-primary-foreground" />
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-large bg-primary-container">
+            <MapPin className="h-8 w-8 text-on-primary-container" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">Change password</h1>
-          <p className="text-sm text-muted-foreground">Enter your current password, then a new one.</p>
+          <h1 className="text-headline-medium text-on-surface">Change password</h1>
+          <p className="text-body-medium text-on-surface-variant">Enter your current password, then a new one.</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
@@ -45,8 +45,8 @@ export default function ResetPassword() {
             <Label htmlFor="new-password">New password</Label>
             <Input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" required minLength={8} />
           </div>
-          <Button type="submit" className="w-full h-12" disabled={loading}>
-            {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading && <Loader2 className="animate-spin" />}
             Update password
           </Button>
         </form>

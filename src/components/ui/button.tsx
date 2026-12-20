@@ -4,25 +4,56 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
+/*
+ * Material 3 common buttons (https://m3.material.io/components/buttons):
+ * fully rounded, 40px tall, label-large text, 18px icons, a state layer for
+ * hover/focus/press, and Material's disabled treatment (on-surface at 12%
+ * for the container and 38% for the content).
+ *
+ * Variants:
+ * - default      filled button (highest emphasis)
+ * - tonal        filled tonal button (secondary container)
+ * - secondary    same as tonal, kept for older call sites
+ * - elevated     elevated button
+ * - outline      outlined button
+ * - text         text button (primary colour)
+ * - ghost        neutral text or icon button (on-surface-variant)
+ * - destructive  filled button in the error colour
+ * - link         inline text link
+ */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "state-layer focus-ring inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-label-large transition-[box-shadow,background-color,color] duration-200 ease-standard disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:size-[18px] [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline: "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        default:
+          "bg-primary text-on-primary hover:shadow-elevation-1 disabled:bg-on-surface/12 disabled:text-on-surface/38 disabled:shadow-none",
+        tonal:
+          "bg-secondary-container text-on-secondary-container hover:shadow-elevation-1 disabled:bg-on-surface/12 disabled:text-on-surface/38 disabled:shadow-none",
+        secondary:
+          "bg-secondary-container text-on-secondary-container hover:shadow-elevation-1 disabled:bg-on-surface/12 disabled:text-on-surface/38 disabled:shadow-none",
+        elevated:
+          "bg-surface-container-low text-primary shadow-elevation-1 hover:shadow-elevation-2 disabled:bg-on-surface/12 disabled:text-on-surface/38 disabled:shadow-none",
+        outline:
+          "border border-outline bg-transparent text-primary disabled:border-on-surface/12 disabled:text-on-surface/38",
+        text: "bg-transparent text-primary disabled:text-on-surface/38",
+        ghost: "bg-transparent text-on-surface-variant disabled:text-on-surface/38",
+        destructive:
+          "bg-error text-on-error hover:shadow-elevation-1 disabled:bg-on-surface/12 disabled:text-on-surface/38 disabled:shadow-none",
+        link: "rounded-extra-small text-primary underline-offset-4 before:hidden hover:underline disabled:text-on-surface/38",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 rounded-md px-3",
-        lg: "h-11 rounded-md px-8",
-        icon: "h-10 w-10",
+        default: "h-10 px-6 has-[>svg]:px-4",
+        sm: "h-8 px-4 has-[>svg]:px-3",
+        lg: "h-14 px-8 text-title-medium has-[>svg]:px-6",
+        icon: "h-10 w-10 shrink-0 [&_svg]:size-6",
       },
     },
+    compoundVariants: [
+      { variant: "text", size: "default", className: "px-3 has-[>svg]:px-3" },
+      { variant: "ghost", size: "default", className: "px-3 has-[>svg]:px-3" },
+      { variant: "link", className: "h-auto px-0 has-[>svg]:px-0" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

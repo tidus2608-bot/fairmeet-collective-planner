@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Loader2, Save, User } from 'lucide-react';
+import TopAppBar from '@/components/TopAppBar';
+import { FilterChip } from '@/components/ui/chip';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -82,21 +84,22 @@ export default function Settings() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-10 bg-card border-b">
-        <div className="mx-auto flex w-full max-w-lg items-center gap-3 px-4 py-3 sm:px-6 md:max-w-2xl">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/dashboard')}>
-            <ArrowLeft className="w-4 h-4" />
+      <TopAppBar
+        innerClassName="md:max-w-2xl"
+        leading={
+          <Button variant="ghost" size="icon" onClick={() => navigate('/dashboard')} aria-label="Back to my meetups">
+            <ArrowLeft />
           </Button>
-          <h1 className="text-lg font-semibold">Settings</h1>
-        </div>
-      </header>
+        }
+        title={<h1>Settings</h1>}
+      />
 
       <div className="mx-auto w-full max-w-lg space-y-4 px-4 py-4 sm:px-6 md:max-w-2xl">
         <Card>
           <CardContent className="p-4 space-y-3">
-            <Label className="font-semibold flex items-center gap-1.5"><User className="w-4 h-4" /> Profile</Label>
+            <h2 className="flex items-center gap-2 text-title-medium text-on-surface"><User className="h-5 w-5 text-on-surface-variant" /> Profile</h2>
             <div className="space-y-1.5">
-              <Label htmlFor="display-name" className="text-sm font-normal">Display name</Label>
+              <Label htmlFor="display-name">Display name</Label>
               <Input id="display-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Your name" />
             </div>
             <Button size="sm" className="gap-1.5" onClick={handleSaveProfile} disabled={savingProfile}>
@@ -111,24 +114,24 @@ export default function Settings() {
           </CardContent>
         </Card>
 
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body-medium text-on-surface-variant">
           The preferences below narrow venue searches before they hit the map — fewer, better matches.
         </p>
 
         <Card>
           <CardContent className="p-4 space-y-3">
-            <Label className="font-semibold">Categories</Label>
+            <h2 className="text-title-medium text-on-surface">Categories</h2>
             <div className="grid grid-cols-2 gap-2">
               {ALL_CATEGORIES.map((c) => (
                 <label
                   key={c}
-                  className="flex items-center gap-2 p-2 rounded-md border cursor-pointer hover:bg-accent"
+                  className="state-layer flex h-12 cursor-pointer items-center gap-3 rounded-small border border-outline-variant px-3"
                 >
                   <Checkbox
                     checked={prefs.categories.includes(c)}
                     onCheckedChange={() => toggleCategory(c)}
                   />
-                  <span className="text-sm">{c}</span>
+                  <span className="text-body-large">{c}</span>
                 </label>
               ))}
             </div>
@@ -138,8 +141,8 @@ export default function Settings() {
         <Card>
           <CardContent className="p-4 space-y-3">
             <div className="flex justify-between">
-              <Label className="font-semibold">Minimum rating</Label>
-              <span className="text-sm tabular-nums">{prefs.min_rating.toFixed(1)} ★</span>
+              <h2 className="text-title-medium text-on-surface">Minimum rating</h2>
+              <span className="text-label-large tabular-nums text-primary">{prefs.min_rating.toFixed(1)} ★</span>
             </div>
             <Slider
               min={0}
@@ -154,8 +157,8 @@ export default function Settings() {
         <Card>
           <CardContent className="p-4 space-y-3">
             <div className="flex justify-between">
-              <Label className="font-semibold">Max travel time (worst person)</Label>
-              <span className="text-sm tabular-nums">{prefs.max_travel_minutes} min</span>
+              <h2 className="text-title-medium text-on-surface">Max travel time (worst person)</h2>
+              <span className="text-label-large tabular-nums text-primary">{prefs.max_travel_minutes} min</span>
             </div>
             <Slider
               min={10}
@@ -169,18 +172,16 @@ export default function Settings() {
 
         <Card>
           <CardContent className="p-4 space-y-3">
-            <Label className="font-semibold">Price range</Label>
+            <h2 className="text-title-medium text-on-surface">Price range</h2>
             <div className="flex gap-2 flex-wrap">
               {[1, 2, 3, 4].map((lvl) => (
-                <Button
+                <FilterChip
                   key={lvl}
-                  type="button"
-                  size="sm"
-                  variant={prefs.price_levels.includes(lvl) ? 'default' : 'outline'}
+                  selected={prefs.price_levels.includes(lvl)}
                   onClick={() => togglePrice(lvl)}
                 >
                   {PRICE_LABELS[lvl]}
-                </Button>
+                </FilterChip>
               ))}
             </div>
           </CardContent>
@@ -188,7 +189,7 @@ export default function Settings() {
 
         <Card>
           <CardContent className="p-4 space-y-3">
-            <Label htmlFor="keyword" className="font-semibold">
+            <Label htmlFor="keyword" className="text-title-medium text-on-surface">
               Keyword (optional)
             </Label>
             <Input
@@ -197,7 +198,7 @@ export default function Settings() {
               value={prefs.keyword}
               onChange={(e) => setPrefs((p) => ({ ...p, keyword: e.target.value }))}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-body-small text-on-surface-variant">
               Used to narrow the venue search.
             </p>
           </CardContent>

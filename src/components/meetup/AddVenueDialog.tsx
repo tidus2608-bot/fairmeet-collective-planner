@@ -86,7 +86,7 @@ export default function AddVenueDialog({ meetupId, userId }: Props) {
               placeholder="Search for the venue address..."
               onSelect={(p) => setPlace(p)}
             />
-            {place && <p className="text-xs text-muted-foreground">{place.address}</p>}
+            {place && <p className="text-body-small text-muted-foreground">{place.address}</p>}
           </div>
         </div>
         <DialogFooter>

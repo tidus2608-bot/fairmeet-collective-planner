@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Plus, Loader2, MapPin, Star, Clock, Trash2, RefreshCw, Globe, Phone, Award, Sparkles } from 'lucide-react';
+import { FilterChip } from '@/components/ui/chip';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -172,8 +173,8 @@ export default function VenuesTab({ meetup, userId }: Props) {
         <Card>
           <CardContent className="p-6 text-center text-muted-foreground space-y-1">
             <MapPin className="w-6 h-6 mx-auto opacity-50" />
-            <p className="text-sm font-medium">No participant locations yet</p>
-            <p className="text-xs">Ask everyone to set their location on the Overview tab so FairMeet can find venues that are fair for the whole group.</p>
+            <p className="text-body-medium font-medium">No participant locations yet</p>
+            <p className="text-body-small">Ask everyone to set their location on the Overview tab so FairMeet can find venues that are fair for the whole group.</p>
           </CardContent>
         </Card>
       )}
@@ -192,9 +193,9 @@ export default function VenuesTab({ meetup, userId }: Props) {
       {venues.length > 0 && (
         <div className="flex items-center gap-2 flex-wrap">
           <div className="flex gap-2 overflow-x-auto pb-1 flex-1">
-            <Button variant={activeFilter === null ? 'default' : 'outline'} size="sm" onClick={() => setActiveFilter(null)}>All</Button>
+            <FilterChip selected={activeFilter === null} onClick={() => setActiveFilter(null)}>All</FilterChip>
             {categories.map((c) => (
-              <Button key={c} variant={activeFilter === c ? 'default' : 'outline'} size="sm" onClick={() => setActiveFilter(c)}>{c}</Button>
+              <FilterChip key={c} selected={activeFilter === c} onClick={() => setActiveFilter(c)}>{c}</FilterChip>
             ))}
           </div>
           <Button variant="secondary" size="sm" className="gap-1.5" onClick={() => discoverVenues(false)} disabled={loadingVenues}>
@@ -242,21 +243,21 @@ export default function VenuesTab({ meetup, userId }: Props) {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <h4 className="font-semibold">{v.name}</h4>
+                        <h4 className="font-medium">{v.name}</h4>
                         {isTop && (
-                          <Badge className="text-[10px] gap-0.5"><Award className="w-3 h-3" /> Top pick</Badge>
+                          <Badge className="gap-0.5"><Award className="w-3 h-3" /> Top pick</Badge>
                         )}
                       </div>
                       <div className="flex items-center gap-2 mt-1 flex-wrap">
-                        <Badge variant="secondary" className="text-xs">{v.category}</Badge>
+                        <Badge variant="secondary">{v.category}</Badge>
                         {Number(v.rating) > 0 && (
-                          <span className="text-xs text-muted-foreground flex items-center gap-0.5">
+                          <span className="text-body-small text-muted-foreground flex items-center gap-0.5">
                             <Star className="w-3 h-3 fill-amber-400 text-amber-400" /> {Number(v.rating).toFixed(1)}
                           </span>
                         )}
-                        {price && <span className="text-xs text-muted-foreground">{price}</span>}
+                        {price && <span className="text-body-small text-muted-foreground">{price}</span>}
                         {v.opening_hours?.open_now != null && (
-                          <Badge variant={v.opening_hours.open_now ? 'default' : 'outline'} className="text-[10px]">
+                          <Badge variant={v.opening_hours.open_now ? 'default' : 'outline'}>
                             {v.opening_hours.open_now ? 'Open now' : 'Closed'}
                           </Badge>
                         )}
@@ -280,10 +281,10 @@ export default function VenuesTab({ meetup, userId }: Props) {
                     </div>
                   </div>
 
-                  <p className="text-sm text-muted-foreground">{v.address}</p>
+                  <p className="text-body-medium text-muted-foreground">{v.address}</p>
 
                   {(v.website || v.phone) && (
-                    <div className="flex flex-wrap gap-3 text-xs">
+                    <div className="flex flex-wrap gap-3 text-body-small">
                       {v.website && (
                         <a href={v.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary hover:underline">
                           <Globe className="w-3 h-3" /> Website
@@ -308,7 +309,7 @@ export default function VenuesTab({ meetup, userId }: Props) {
                           const worstT = Math.max(...Object.values(v.travel_times!));
                           const isWorst = mins === worstT;
                           return (
-                            <Badge key={p.user_id} variant={isWorst ? 'default' : 'outline'} className="text-xs gap-1">
+                            <Badge key={p.user_id} variant={isWorst ? 'default' : 'outline'} className="gap-1">
                               <Clock className="w-3 h-3" />
                               {p.user_name.split(' ')[0]} {mins}m
                             </Badge>
@@ -318,8 +319,8 @@ export default function VenuesTab({ meetup, userId }: Props) {
                   )}
 
                   {v.ai_theme && (
-                    <div className="bg-primary/5 border border-primary/10 rounded-lg p-3">
-                      <p className="text-sm">✨ {v.ai_theme}</p>
+                    <div className="rounded-medium bg-tertiary-container p-3 text-on-tertiary-container">
+                      <p className="text-body-medium">✨ {v.ai_theme}</p>
                     </div>
                   )}
 
