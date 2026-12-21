@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 const apiMock = vi.fn();
 vi.mock("@/lib/api", () => ({ api: (...args: unknown[]) => apiMock(...args) }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
+const toastError = vi.fn();
+vi.mock("sonner", () => ({ toast: { error: (...args: unknown[]) => toastError(...args) } }));
 
 import { useDeleteMeetup, useLeaveMeetup, useMeetupsList, type MeetupRow } from "@/hooks/useMeetups";
 
@@ -24,6 +26,7 @@ function setup() {
 describe("deleting or leaving a meetup", () => {
   beforeEach(() => {
     apiMock.mockReset();
+    toastError.mockReset();
   });
 
   it("takes the meetup off the dashboard list before the server answers", async () => {
@@ -65,5 +68,7 @@ describe("deleting or leaving a meetup", () => {
     act(() => result.current.del.mutate("b"));
     await waitFor(() => expect(result.current.del.isError).toBe(true));
     await waitFor(() => expect(result.current.list.data?.map((m) => m.id)).toEqual(["a", "b"]));
+    // The message comes from the hook itself, so it still shows after the page has moved on.
+    expect(toastError).toHaveBeenCalledWith("Could not delete the meetup. Please try again.");
   });
 });

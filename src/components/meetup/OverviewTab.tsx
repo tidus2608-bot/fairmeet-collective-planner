@@ -296,9 +296,7 @@ export default function OverviewTab({ meetup, userId }: Props) {
             variant="destructive"
             className="w-full gap-2"
             onClick={() => {
-              deleteMeetup.mutate(meetup.id, {
-                onError: () => toast.error('Could not delete the meetup. Please try again.'),
-              });
+              deleteMeetup.mutate(meetup.id);
               navigate('/dashboard');
             }}
           >
@@ -309,9 +307,7 @@ export default function OverviewTab({ meetup, userId }: Props) {
             variant="outline"
             className="w-full gap-2 text-destructive border-destructive"
             onClick={() => {
-              leaveMeetup.mutate(meetup.id, {
-                onError: () => toast.error('Could not leave the meetup. Please try again.'),
-              });
+              leaveMeetup.mutate(meetup.id);
               navigate('/dashboard');
             }}
           >
