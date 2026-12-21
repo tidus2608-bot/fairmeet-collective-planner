@@ -323,7 +323,7 @@ export default function ChatTab({ meetup, userId }: Props) {
               onClick={handleSend}
               disabled={!message.trim() || overLimit}
               aria-label="Send message"
-              className="h-12 w-12"
+              className="h-12 w-12 rounded-[24px]"
             >
               <Send />
             </Button>

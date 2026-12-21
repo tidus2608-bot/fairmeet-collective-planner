@@ -10,6 +10,10 @@ import { cn } from "@/lib/utils";
  * hover/focus/press, and Material's disabled treatment (on-surface at 12%
  * for the container and 38% for the content).
  *
+ * M3 Expressive: the round corners spring to a squarer shape while the
+ * button is pressed (shape-morph). Radii are set in pixels, half of each
+ * size's height, so the change animates smoothly from round.
+ *
  * Variants:
  * - default      filled button (highest emphasis)
  * - tonal        filled tonal button (secondary container)
@@ -22,7 +26,7 @@ import { cn } from "@/lib/utils";
  * - link         inline text link
  */
 const buttonVariants = cva(
-  "state-layer focus-ring inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-label-large transition-[box-shadow,background-color,color] duration-200 ease-standard disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:size-[18px] [&_svg]:shrink-0",
+  "state-layer focus-ring shape-morph inline-flex items-center justify-center gap-2 whitespace-nowrap text-label-large disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:size-[18px] [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -40,13 +44,13 @@ const buttonVariants = cva(
         ghost: "bg-transparent text-on-surface-variant disabled:text-on-surface/38",
         destructive:
           "bg-error text-on-error hover:shadow-elevation-1 disabled:bg-on-surface/12 disabled:text-on-surface/38 disabled:shadow-none",
-        link: "rounded-extra-small text-primary underline-offset-4 before:hidden hover:underline disabled:text-on-surface/38",
+        link: "!rounded-extra-small text-primary underline-offset-4 before:hidden hover:underline disabled:text-on-surface/38",
       },
       size: {
-        default: "h-10 px-6 has-[>svg]:px-4",
-        sm: "h-8 px-4 has-[>svg]:px-3",
-        lg: "h-14 px-8 text-title-medium has-[>svg]:px-6",
-        icon: "h-10 w-10 shrink-0 [&_svg]:size-6",
+        default: "h-10 rounded-[20px] px-6 active:rounded-small has-[>svg]:px-4",
+        sm: "h-8 rounded-[16px] px-4 active:rounded-small has-[>svg]:px-3",
+        lg: "h-14 rounded-[28px] px-8 text-title-medium active:rounded-large has-[>svg]:px-6",
+        icon: "h-10 w-10 shrink-0 rounded-[20px] active:rounded-medium [&_svg]:size-6",
       },
     },
     compoundVariants: [

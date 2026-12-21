@@ -172,6 +172,18 @@
 
   /* Motion */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /*
+   * M3 Expressive springs, written as CSS linear() curves. Each is the
+   * response of a spring (damping ratio, stiffness) sampled up to the moment it
+   * settles; use them with the matching duration.
+   *   spring-fast     damping 0.6, stiffness 800  -> 350ms, ~9% overshoot (shape morphs)
+   *   spring-default  damping 0.8, stiffness 380  -> 400ms, ~1.5% overshoot (dialogs, menus)
+   *   spring-effects  damping 1.0, stiffness 1600 -> 200ms, no overshoot (colour, shadow)
+   * Browsers without linear() fall back to the default "ease" curve.
+   */
+  --ease-spring-fast: linear(0, 0.019, 0.071, 0.145, 0.235, 0.334, 0.436, 0.537, 0.632, 0.721, 0.801, 0.87, 0.93, 0.979, 1.018, 1.048, 1.069, 1.084, 1.092, 1.095, 1.094, 1.089, 1.082, 1.074, 1.065, 1.055, 1.046, 1.036, 1.028, 1.02, 1.013, 1.008, 1.003, 0.999, 0.996, 0.994, 0.992, 0.991, 0.991, 0.991, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.996, 0.997, 1);
+  --ease-spring-default: linear(0, 0.013, 0.047, 0.096, 0.156, 0.222, 0.292, 0.363, 0.433, 0.5, 0.563, 0.623, 0.678, 0.727, 0.772, 0.812, 0.847, 0.878, 0.904, 0.927, 0.946, 0.962, 0.975, 0.985, 0.994, 1.001, 1.006, 1.009, 1.012, 1.014, 1.015, 1.015, 1.015, 1.015, 1.014, 1.013, 1.012, 1.011, 1.01, 1.009, 1.008, 1.007, 1.006, 1.005, 1.004, 1.004, 1.003, 1.002, 1);
+  --ease-spring-effects: linear(0, 0.014, 0.049, 0.099, 0.158, 0.221, 0.285, 0.35, 0.412, 0.471, 0.526, 0.577, 0.624, 0.667, 0.706, 0.741, 0.772, 0.8, 0.825, 0.847, 0.867, 0.884, 0.899, 0.912, 0.924, 0.934, 0.943, 0.951, 0.957, 0.963, 0.968, 0.973, 0.976, 0.98, 0.983, 0.985, 0.987, 0.989, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.996, 0.997, 0.997, 0.998, 1);
   --ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
 
@@ -340,6 +352,27 @@
   &[aria-disabled="true"]::before,
   &[data-disabled]::before {
     opacity: 0;
+  }
+}
+
+/*
+ * M3 Expressive shape morph: corners spring to a new radius when a control is
+ * pressed or selected, while colour and shadow change without overshoot.
+ */
+@utility shape-morph {
+  transition:
+    border-radius 350ms var(--ease-spring-fast),
+    background-color 200ms var(--ease-spring-effects),
+    border-color 200ms var(--ease-spring-effects),
+    color 200ms var(--ease-spring-effects),
+    box-shadow 200ms var(--ease-spring-effects);
+}
+
+/* Dialogs, sheets and menus open on the default spatial spring. */
+@utility spring-enter {
+  &[data-state="open"] {
+    animation-duration: 400ms;
+    animation-timing-function: var(--ease-spring-default);
   }
 }
 

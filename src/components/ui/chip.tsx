@@ -11,8 +11,11 @@ export interface FilterChipProps extends Omit<React.ButtonHTMLAttributes<HTMLBut
 
 /*
  * Material 3 filter chip (https://m3.material.io/components/chips): 32px tall,
- * small (8px) corners, outlined when off, secondary container with a leading
- * check mark when on. Exposed to assistive tech as a toggle button.
+ * outlined when off, secondary container with a leading check mark when on.
+ * Exposed to assistive tech as a toggle button.
+ *
+ * M3 Expressive: the chip changes shape with its state. Corners spring from
+ * small (8px) when off to fully round when on, and square up while pressed.
  */
 const FilterChip = React.forwardRef<HTMLButtonElement, FilterChipProps>(
   ({ className, selected, icon, children, ...props }, ref) => (
@@ -21,11 +24,11 @@ const FilterChip = React.forwardRef<HTMLButtonElement, FilterChipProps>(
       type="button"
       aria-pressed={selected}
       className={cn(
-        "state-layer focus-ring inline-flex h-8 items-center gap-2 rounded-small border px-4 text-label-large transition-colors duration-150 ease-standard disabled:pointer-events-none disabled:text-on-surface/38 [&_svg]:size-[18px] [&_svg]:shrink-0",
+        "state-layer focus-ring shape-morph inline-flex h-8 items-center gap-2 border px-4 text-label-large active:rounded-extra-small disabled:pointer-events-none disabled:text-on-surface/38 [&_svg]:size-[18px] [&_svg]:shrink-0",
         (selected || icon) && "pl-2",
         selected
-          ? "border-transparent bg-secondary-container text-on-secondary-container"
-          : "border-outline-variant text-on-surface-variant",
+          ? "rounded-[16px] border-transparent bg-secondary-container text-on-secondary-container"
+          : "rounded-small border-outline-variant text-on-surface-variant",
         className,
       )}
       {...props}
