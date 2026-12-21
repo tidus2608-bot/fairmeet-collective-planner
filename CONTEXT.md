@@ -77,6 +77,14 @@ maintenance mode (GitHub discussion material-components/material-web#5642).
   (default), filled, outlined; `FilterChip` (`ui/chip.tsx`) for on/off
   choices; `TopAppBar` for page headers; inputs and selects are outlined text
   fields (56px).
+- M3 Expressive touches: `shape-morph` springs a control's corners to a new
+  radius (buttons and icon buttons square up while pressed; filter chips go
+  from 8px to round when selected; vote buttons go from round to 12px when
+  picked). `spring-enter` opens dialogs, sheets and menus on a spring. The
+  springs are CSS `linear()` curves in `--ease-spring-*`, computed from
+  damping/stiffness pairs (see the comment in index.css). Button radii are
+  pixel values (half the height), because a change from `rounded-full`
+  (9999px) would not animate smoothly.
 - Font: Roboto from Google Fonts. Icons: lucide-react.
 
 ## Working conventions

@@ -167,10 +167,10 @@ export default function VoteTab({ meetup, userId }: Props) {
                         disabled={voteVenue.isPending}
                         aria-label={`Vote for ${v.name}`}
                         aria-pressed={myVoteType === 'up'}
-                        className={`state-layer focus-ring flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 ease-standard disabled:text-on-surface/38
+                        className={`state-layer focus-ring shape-morph flex h-10 w-10 items-center justify-center active:rounded-small disabled:text-on-surface/38
                           ${myVoteType === 'up'
-                            ? 'bg-primary text-on-primary'
-                            : 'bg-surface-container-highest text-on-surface-variant'}`}
+                            ? 'rounded-medium bg-primary text-on-primary'
+                            : 'rounded-[20px] bg-surface-container-highest text-on-surface-variant'}`}
                       >
                         <ThumbsUp className="h-5 w-5" />
                       </button>
@@ -182,10 +182,10 @@ export default function VoteTab({ meetup, userId }: Props) {
                         disabled={voteVenue.isPending}
                         aria-label={`Vote against ${v.name}`}
                         aria-pressed={myVoteType === 'down'}
-                        className={`state-layer focus-ring flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 ease-standard disabled:text-on-surface/38
+                        className={`state-layer focus-ring shape-morph flex h-10 w-10 items-center justify-center active:rounded-small disabled:text-on-surface/38
                           ${myVoteType === 'down'
-                            ? 'bg-error text-on-error'
-                            : 'bg-surface-container-highest text-on-surface-variant'}`}
+                            ? 'rounded-medium bg-error text-on-error'
+                            : 'rounded-[20px] bg-surface-container-highest text-on-surface-variant'}`}
                       >
                         <ThumbsDown className="h-5 w-5" />
                       </button>
