@@ -106,7 +106,7 @@ export default function VenuesTab({ meetup, userId }: Props) {
 
   const discoverVenues = async (replace: boolean) => {
     if (!midpoint) {
-      toast.error('Set at least one participant location on the Overview tab first');
+      toast.error('Set at least one participant location on the Prefs tab first');
       return;
     }
     setLoadingVenues(true);
@@ -174,7 +174,7 @@ export default function VenuesTab({ meetup, userId }: Props) {
           <CardContent className="p-6 text-center text-muted-foreground space-y-1">
             <MapPin className="w-6 h-6 mx-auto opacity-50" />
             <p className="text-body-medium font-medium">No participant locations yet</p>
-            <p className="text-body-small">Ask everyone to set their location on the Overview tab so FairMeet can find venues that are fair for the whole group.</p>
+            <p className="text-body-small">Ask everyone to set their starting point on the Prefs tab so FairMeet can find venues that are fair for the whole group.</p>
           </CardContent>
         </Card>
       )}

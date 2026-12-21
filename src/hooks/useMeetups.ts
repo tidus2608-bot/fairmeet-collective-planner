@@ -129,13 +129,27 @@ export function useCreateMeetup() {
   });
 }
 
+// Deleting or leaving a meetup takes it off the cached dashboard list straight
+// away, so the dashboard the user lands on never shows it. If the server call
+// fails, the list is fetched again and the meetup comes back.
+function dropMeetupFromLists(qc: ReturnType<typeof useQueryClient>, meetupId: string) {
+  qc.setQueriesData<MeetupRow[]>({ queryKey: ['meetups'] }, (list) =>
+    list?.filter((m) => m.id !== meetupId),
+  );
+  qc.removeQueries({ queryKey: ['meetup', meetupId] });
+}
+
 export function useDeleteMeetup() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (meetupId: string) => {
       await api(`/meetups/${meetupId}`, { method: 'DELETE' });
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['meetups'] }),
+    onMutate: async (meetupId) => {
+      await qc.cancelQueries({ queryKey: ['meetups'] });
+      dropMeetupFromLists(qc, meetupId);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['meetups'] }),
   });
 }
 
@@ -145,7 +159,11 @@ export function useLeaveMeetup() {
     mutationFn: async (meetupId: string) => {
       await api(`/meetups/${meetupId}/participants/me`, { method: 'DELETE' });
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['meetups'] }),
+    onMutate: async (meetupId) => {
+      await qc.cancelQueries({ queryKey: ['meetups'] });
+      dropMeetupFromLists(qc, meetupId);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['meetups'] }),
   });
 }
 
