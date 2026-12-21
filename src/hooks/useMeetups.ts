@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { toast } from 'sonner';
 import { useAuth } from './useAuth';
 import type { UserPreferences } from './useUserPreferences';
 
@@ -129,13 +130,30 @@ export function useCreateMeetup() {
   });
 }
 
+// Deleting or leaving a meetup takes it off the cached dashboard list straight
+// away, so the dashboard the user lands on never shows it. If the server call
+// fails, the list is fetched again and the meetup comes back. The error toast
+// lives here, not in the caller, because the caller has already navigated away
+// and TanStack Query skips per-call callbacks once their component unmounts.
+function dropMeetupFromLists(qc: ReturnType<typeof useQueryClient>, meetupId: string) {
+  qc.setQueriesData<MeetupRow[]>({ queryKey: ['meetups'] }, (list) =>
+    list?.filter((m) => m.id !== meetupId),
+  );
+  qc.removeQueries({ queryKey: ['meetup', meetupId] });
+}
+
 export function useDeleteMeetup() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (meetupId: string) => {
       await api(`/meetups/${meetupId}`, { method: 'DELETE' });
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['meetups'] }),
+    onMutate: async (meetupId) => {
+      await qc.cancelQueries({ queryKey: ['meetups'] });
+      dropMeetupFromLists(qc, meetupId);
+    },
+    onError: () => toast.error('Could not delete the meetup. Please try again.'),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['meetups'] }),
   });
 }
 
@@ -145,7 +163,12 @@ export function useLeaveMeetup() {
     mutationFn: async (meetupId: string) => {
       await api(`/meetups/${meetupId}/participants/me`, { method: 'DELETE' });
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['meetups'] }),
+    onMutate: async (meetupId) => {
+      await qc.cancelQueries({ queryKey: ['meetups'] });
+      dropMeetupFromLists(qc, meetupId);
+    },
+    onError: () => toast.error('Could not leave the meetup. Please try again.'),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['meetups'] }),
   });
 }
 
